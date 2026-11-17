@@ -23,6 +23,10 @@ export const updateDriverStatus = (id, status) => {
   return axiosClient.put(`/driver/status-update/${id}`, { status });
 };
 
+export const updateDriverVehicleCapacity = (id, payload) => {
+  return axiosClient.put(`/driver/vehicle-capacity/${id}`, payload);
+};
+
 export const fetchSuspendedDrivers = async (page = 1) => {
   const res = await axiosClient.get(`/suspended-driver?page=${page}`);
   return res.data;

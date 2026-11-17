@@ -4,6 +4,7 @@ import { getAuthUser } from "../utils/authUser";
 
 const axiosClient = axios.create({
   baseURL: "https://backend.jangomarketvc.ae/api",
+  // baseURL: "http://127.0.0.1:9000/api",
   // baseURL: "http://103.208.183.250:9000/api",
   // baseURL: "/api",
 });

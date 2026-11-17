@@ -28,6 +28,8 @@ const SubscriptionPlans = () => {
     visibility_limit: '',
     moderator_limit: '',
     vendor_driver_order_limit: '',
+    max_batches_per_driver: 0,
+    max_orders_per_batch: 0,
     max_routes: 4,
     trial_days: '',
     is_free: false,
@@ -109,6 +111,8 @@ const SubscriptionPlans = () => {
         visibility_limit: plan.visibility_limit ?? '',
         moderator_limit: plan.moderator_limit ?? '',
         vendor_driver_order_limit: plan.vendor_driver_order_limit ?? '',
+        max_batches_per_driver: plan.max_batches_per_driver ?? 0,
+        max_orders_per_batch: plan.max_orders_per_batch ?? 0,
         max_routes: plan.max_routes ?? 4,
         trial_days: plan.trial_days ?? '',
         is_free: !!plan.is_free,
@@ -137,6 +141,8 @@ const SubscriptionPlans = () => {
         visibility_limit: '',
         moderator_limit: '',
         vendor_driver_order_limit: '',
+        max_batches_per_driver: 0,
+        max_orders_per_batch: 0,
         max_routes: 4,
         trial_days: '',
         is_free: false,
@@ -192,6 +198,12 @@ const SubscriptionPlans = () => {
           formData.vendor_driver_order_limit !== ''
             ? parseInt(formData.vendor_driver_order_limit, 10)
             : 0,
+        max_batches_per_driver: formData.max_batches_per_driver !== '' && formData.max_batches_per_driver != null
+          ? parseInt(formData.max_batches_per_driver, 10)
+          : 0,
+        max_orders_per_batch: formData.max_orders_per_batch !== '' && formData.max_orders_per_batch != null
+          ? parseInt(formData.max_orders_per_batch, 10)
+          : 0,
         max_routes: formData.max_routes !== '' && formData.max_routes != null
           ? parseInt(formData.max_routes, 10)
           : 4,
@@ -412,6 +424,14 @@ const SubscriptionPlans = () => {
                         {(plan.vendor_driver_order_limit ?? 0) === 0
                           ? 'Unlimited'
                           : plan.vendor_driver_order_limit}
+                      </div>
+                      <div>
+                        Batches per driver:{' '}
+                        {(plan.max_batches_per_driver ?? 0) === 0 ? 'Unlimited' : plan.max_batches_per_driver}
+                      </div>
+                      <div>
+                        Orders per batch:{' '}
+                        {(plan.max_orders_per_batch ?? 0) === 0 ? 'Unlimited' : plan.max_orders_per_batch}
                       </div>
                       <div>Routes: {plan.max_routes ?? 4}</div>
                       <div>Trial days: {plan.trial_days != null && plan.trial_days !== '' ? plan.trial_days : '—'}</div>
@@ -676,6 +696,37 @@ const SubscriptionPlans = () => {
                       value={formData.vendor_driver_order_limit}
                       onChange={(e) =>
                         setFormData({ ...formData, vendor_driver_order_limit: e.target.value })
+                      }
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      min="0"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Maximum batches per driver (0 = unlimited)
+                    </label>
+                    <input
+                      type="number"
+                      value={formData.max_batches_per_driver}
+                      onChange={(e) =>
+                        setFormData({ ...formData, max_batches_per_driver: e.target.value })
+                      }
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      min="0"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Maximum orders per batch (0 = unlimited)
+                    </label>
+                    <input
+                      type="number"
+                      value={formData.max_orders_per_batch}
+                      onChange={(e) =>
+                        setFormData({ ...formData, max_orders_per_batch: e.target.value })
                       }
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                       min="0"

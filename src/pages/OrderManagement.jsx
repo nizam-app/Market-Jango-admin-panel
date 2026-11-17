@@ -79,7 +79,7 @@ function earliestCreatedAt(lines) {
 }
 
 function uniqueStatuses(lines) {
-  return [...new Set(lines.map((l) => l.status).filter((s) => s != null && String(s) !== ""))];
+  return [...new Set(lines.map((l) => l.return_stage_label || l.status).filter((s) => s != null && String(s) !== ""))];
 }
 
 function firstDriverLabel(lines) {

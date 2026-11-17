@@ -27,6 +27,7 @@ import {
   getApprovedDrivers,
   getSuspendedDrivers,
 } from "../api/driverApiUpdate";
+import { updateDriverVehicleCapacity } from "../api/driverApi";
 import { updateUserInfo } from "../api/userApi";
 import axiosClient from "../api/axiosClient";
 import { getAllPlans, manualAssignSubscription, getAdminUserChatHistory, getAdminUserBlockList } from "../api/adminApi";
@@ -108,6 +109,8 @@ const mapApiDriverToRow = (item) => {
     lastSeen: item.last_seen || null,
     subscriptionPlanName: item.subscription_plan_name || null,
     subscriptionExpiresAt: item.subscription_expires_at || null,
+    maxWeightKg: d.max_weight_kg ?? "",
+    maxVolumeM3: d.max_volume_m3 ?? "",
 
     followers_count: item.followers_count ?? 0,
     followers: item.followers ?? [],
@@ -160,6 +163,9 @@ const DriverManagement = () => {
   const [detailChatError, setDetailChatError] = useState(null);
   const [detailBlockData, setDetailBlockData] = useState(null);
   const [detailDriverImages, setDetailDriverImages] = useState([]);
+  const [maxWeightKg, setMaxWeightKg] = useState("");
+  const [maxVolumeM3, setMaxVolumeM3] = useState("");
+  const [savingCapacity, setSavingCapacity] = useState(false);
 
   const [routes, setRoutes] = useState([]);
   const [isDriverModalOpen, setIsDriverModalOpen] = useState(false);
@@ -361,6 +367,8 @@ const DriverManagement = () => {
 
   const openDetailModal = async (driverRow) => {
     setDetailDriver(driverRow);
+    setMaxWeightKg(driverRow.maxWeightKg === null || driverRow.maxWeightKg === undefined ? "" : String(driverRow.maxWeightKg));
+    setMaxVolumeM3(driverRow.maxVolumeM3 === null || driverRow.maxVolumeM3 === undefined ? "" : String(driverRow.maxVolumeM3));
     setIsDetailModalOpen(true);
     setDetailChatMessages([]);
     setDetailChatError(null);
@@ -1354,7 +1362,72 @@ const DriverManagement = () => {
                       {detailDriver.numberOfRoutes}
                     </div>
                   </div>
+                  <div>
+                    <div className="text-xs text-gray-500">Max weight (kg)</div>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={maxWeightKg}
+                      onChange={(e) => setMaxWeightKg(e.target.value)}
+                      placeholder="No limit"
+                      className="mt-1 w-full rounded-md border border-gray-300 px-2 py-1 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <div className="text-xs text-gray-500">Max volume (m3)</div>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      value={maxVolumeM3}
+                      onChange={(e) => setMaxVolumeM3(e.target.value)}
+                      placeholder="No limit"
+                      className="mt-1 w-full rounded-md border border-gray-300 px-2 py-1 text-sm"
+                    />
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  disabled={savingCapacity || !detailDriver.driverId}
+                  onClick={async () => {
+                    if (!detailDriver.driverId) return;
+                    try {
+                      setSavingCapacity(true);
+                      const payload = {
+                        max_weight_kg: maxWeightKg === "" ? null : Number(maxWeightKg),
+                        max_volume_m3: maxVolumeM3 === "" ? null : Number(maxVolumeM3),
+                      };
+                      await updateDriverVehicleCapacity(detailDriver.driverId, payload);
+                      const next = {
+                        ...detailDriver,
+                        maxWeightKg: payload.max_weight_kg ?? "",
+                        maxVolumeM3: payload.max_volume_m3 ?? "",
+                      };
+                      setDetailDriver(next);
+                      setDrivers((rows) =>
+                        rows.map((row) => (row.id === next.id ? { ...row, ...next } : row))
+                      );
+                      Swal.fire({
+                        icon: "success",
+                        title: "Vehicle capacity saved",
+                        timer: 1400,
+                        showConfirmButton: false,
+                      });
+                    } catch (err) {
+                      Swal.fire({
+                        icon: "error",
+                        title: "Could not save vehicle capacity",
+                        text: err?.response?.data?.message || err?.message || "",
+                      });
+                    } finally {
+                      setSavingCapacity(false);
+                    }
+                  }}
+                  className="mt-4 rounded-lg bg-[#FF8C00] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+                >
+                  {savingCapacity ? "Saving..." : "Save capacity"}
+                </button>
               </div>
 
               {/* Documents / license uploads (driver.images or request-driver images[]) */}

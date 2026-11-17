@@ -205,7 +205,7 @@ const AllDriverList = () => {
                           {isOnline ? "Online" : "Offline"}
                         </span>
                         <button
-                          onClick={() => openModal(driver)}
+                          onClick={() => openModal(driver.id)}
                           className="bg-[#FF8C00] text-white font-medium text-xs py-2 px-4 rounded-[10px] cursor-pointer"
                         >
                           See Details

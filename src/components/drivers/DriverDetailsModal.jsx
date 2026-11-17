@@ -1,6 +1,6 @@
 // src/components/drivers/DriverDetailsModal.jsx
 import React, { useEffect, useState } from "react";
-import { getDriverDetails, updateDriverStatus } from "../../api/driverApi";
+import { getDriverDetails, updateDriverStatus, updateDriverVehicleCapacity } from "../../api/driverApi";
 
 const STATUS = {
   APPROVED: "Approved",
@@ -15,6 +15,8 @@ const DriverDetailsModal = ({
   const [driver, setDriver] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [maxWeightKg, setMaxWeightKg] = useState("");
+  const [maxVolumeM3, setMaxVolumeM3] = useState("");
 
   useEffect(() => {
     if (!driverId) return;
@@ -23,7 +25,10 @@ const DriverDetailsModal = ({
       try {
         setLoading(true);
         const res = await getDriverDetails(driverId);
-        setDriver(res.data?.data || null);
+        const loaded = res.data?.data || null;
+        setDriver(loaded);
+        setMaxWeightKg(loaded?.max_weight_kg ?? "");
+        setMaxVolumeM3(loaded?.max_volume_m3 ?? "");
       } catch (err) {
         console.error("Failed to load driver details", err);
       } finally {
@@ -220,6 +225,52 @@ const handleUpdateStatus = async (status) => {
                     <p className="text-sm font-bold">Car Model:</p>
                     <p className="text-sm">{driver.car_model || "N/A"}</p>
                   </div>
+                  <div className="flex gap-2 items-center">
+                    <p className="text-sm font-bold">Max weight (kg):</p>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={maxWeightKg}
+                      onChange={(e) => setMaxWeightKg(e.target.value)}
+                      className="w-28 px-2 py-1 border border-gray-300 rounded text-sm"
+                      placeholder="No limit"
+                    />
+                  </div>
+                  <div className="flex gap-2 items-center">
+                    <p className="text-sm font-bold">Max volume (m3):</p>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      value={maxVolumeM3}
+                      onChange={(e) => setMaxVolumeM3(e.target.value)}
+                      className="w-28 px-2 py-1 border border-gray-300 rounded text-sm"
+                      placeholder="No limit"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={async () => {
+                      try {
+                        setSaving(true);
+                        await updateDriverVehicleCapacity(driver.id, {
+                          max_weight_kg: maxWeightKg === "" ? null : Number(maxWeightKg),
+                          max_volume_m3: maxVolumeM3 === "" ? null : Number(maxVolumeM3),
+                        });
+                        alert("Vehicle capacity saved.");
+                      } catch (err) {
+                        console.error("Failed to save vehicle capacity", err);
+                        alert("Failed to save vehicle capacity.");
+                      } finally {
+                        setSaving(false);
+                      }
+                    }}
+                    className="px-3 py-1 bg-[#FF8C00] text-white rounded text-sm"
+                  >
+                    Save capacity
+                  </button>
                   <div className="flex gap-2">
                     <p className="text-sm font-bold">Price per KM:</p>
                     <p className="text-sm">
