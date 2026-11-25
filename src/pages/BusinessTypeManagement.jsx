@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import { Plus, Edit3, Trash2, Search } from "lucide-react";
 import businessTypeApi from "../api/businessTypeApi";
+import { getZones } from "../api/adminApi";
 
 const BRAND = "#FF8C00";
 
@@ -29,6 +30,7 @@ const BusinessTypeManagement = () => {
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [editing, setEditing] = useState(null);
+  const [zones, setZones] = useState([]);
   const [form, setForm] = useState({
     name: "",
     slug: "",
@@ -36,6 +38,7 @@ const BusinessTypeManagement = () => {
     status: "Active",
     sort_order: "",
     show_on_home: true,
+    zone_id: "",
     image: null,
   });
 
@@ -65,9 +68,18 @@ const BusinessTypeManagement = () => {
     fetchItems();
   }, [searchQuery]);
 
+  useEffect(() => {
+    getZones(200)
+      .then((res) => {
+        const rows = res.data?.data?.data || res.data?.data || [];
+        setZones(Array.isArray(rows) ? rows : []);
+      })
+      .catch(() => setZones([]));
+  }, []);
+
   const resetForm = () => {
     setEditing(null);
-    setForm({ name: "", slug: "", description: "", status: "Active", sort_order: "", show_on_home: true, image: null });
+    setForm({ name: "", slug: "", description: "", status: "Active", sort_order: "", show_on_home: true, zone_id: "", image: null });
   };
 
   const loadIntoForm = (row) => {
@@ -79,6 +91,7 @@ const BusinessTypeManagement = () => {
       status: row.status || "Active",
       sort_order: row.sort_order ?? "",
       show_on_home: row.show_on_home !== false && row.show_on_home !== 0 && row.show_on_home !== "0",
+      zone_id: row.zone_id ?? "",
       image: null,
     });
   };
@@ -91,6 +104,7 @@ const BusinessTypeManagement = () => {
     fd.append("status", form.status);
     fd.append("sort_order", form.sort_order === "" || form.sort_order == null ? "" : String(form.sort_order));
     fd.append("show_on_home", form.show_on_home ? "1" : "0");
+    fd.append("zone_id", form.zone_id ? String(form.zone_id) : "");
     if (form.image) fd.append("image", form.image);
     return fd;
   };
@@ -190,6 +204,19 @@ const BusinessTypeManagement = () => {
             placeholder="Lowest shows first"
           />
         </div>
+        <div>
+          <label className="block text-sm font-medium mb-1">Zone</label>
+          <select
+            className="w-full border rounded-lg px-3 py-2"
+            value={form.zone_id}
+            onChange={(e) => setForm((f) => ({ ...f, zone_id: e.target.value }))}
+          >
+            <option value="">All zones</option>
+            {zones.map((zone) => (
+              <option key={zone.id} value={zone.id}>{zone.name}</option>
+            ))}
+          </select>
+        </div>
         <div className="flex items-end">
           <label className="inline-flex items-center gap-2 text-sm font-medium">
             <input
@@ -245,6 +272,7 @@ const BusinessTypeManagement = () => {
                   <th className="py-2 pr-3">Categories</th>
                   <th className="py-2 pr-3">Vendors</th>
                   <th className="py-2 pr-3">Sort</th>
+                  <th className="py-2 pr-3">Zone</th>
                   <th className="py-2 pr-3">Home</th>
                   <th className="py-2 pr-3">Status</th>
                   <th className="py-2 pr-3">Actions</th>
@@ -258,6 +286,7 @@ const BusinessTypeManagement = () => {
                     <td className="py-3 pr-3">{row.categories_count ?? 0}</td>
                     <td className="py-3 pr-3">{row.vendors_count ?? 0}</td>
                     <td className="py-3 pr-3">{row.sort_order ?? "—"}</td>
+                    <td className="py-3 pr-3">{row.zone?.name || "All zones"}</td>
                     <td className="py-3 pr-3">{row.show_on_home === false || row.show_on_home === 0 ? "Hidden" : "Shown"}</td>
                     <td className="py-3 pr-3">{row.status}</td>
                     <td className="py-3 pr-3">
@@ -274,7 +303,7 @@ const BusinessTypeManagement = () => {
                 ))}
                 {!items.length && (
                   <tr>
-                    <td colSpan={6} className="py-6 text-center text-gray-400">
+                    <td colSpan={9} className="py-6 text-center text-gray-400">
                       No business types found
                     </td>
                   </tr>

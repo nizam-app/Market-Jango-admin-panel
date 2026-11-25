@@ -19,16 +19,24 @@ const OutletAssignments = () => {
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState("");
   const [selected, setSelected] = useState(null);
+  const [orderNumber, setOrderNumber] = useState("");
+  const [driver, setDriver] = useState("");
+  const [query, setQuery] = useState({ order_number: "", driver: "" });
 
   useEffect(() => {
     setLoading(true);
-    getOutletAssignments({ status: status || undefined, per_page: 30 })
+    getOutletAssignments({
+      status: status || undefined,
+      order_number: query.order_number || undefined,
+      driver: query.driver || undefined,
+      per_page: 30,
+    })
       .then((res) => {
         const data = res.data?.data;
         setRows(Array.isArray(data?.data) ? data.data : []);
       })
       .finally(() => setLoading(false));
-  }, [status]);
+  }, [status, query]);
 
   const buildMapPayload = (row) => {
     const item = row?.invoice_item;
@@ -56,6 +64,18 @@ const OutletAssignments = () => {
         <h1 className="text-2xl font-semibold text-gray-800">Assignments</h1>
         <p className="text-sm text-gray-600">All driver assignments from your outlet with pickup and buyer destination.</p>
       </div>
+
+      <form
+        className="flex gap-2 flex-wrap"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setQuery({ order_number: orderNumber.trim(), driver: driver.trim() });
+        }}
+      >
+        <input className="border rounded-lg px-3 py-2 text-sm" placeholder="Order number" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} />
+        <input className="border rounded-lg px-3 py-2 text-sm" placeholder="Driver name" value={driver} onChange={(e) => setDriver(e.target.value)} />
+        <button type="submit" className="px-3 py-2 rounded-lg text-white text-sm" style={{ backgroundColor: BRAND }}>Search</button>
+      </form>
 
       <div className="flex gap-2 flex-wrap">
         {["", "pending", "accepted", "in_transit", "delivered"].map((s) => (

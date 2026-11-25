@@ -1,6 +1,7 @@
 // src/components/activity/AlertsPanel.jsx
 import { useEffect, useState } from "react";
 import { getAlerts, resolveAlert, dismissAlert } from "../../api/activityApi";
+import { getZones } from "../../api/adminApi";
 import { formatActivitySummary } from "../../utils/activitySummary";
 import Swal from "sweetalert2";
 
@@ -28,11 +29,13 @@ const AlertsPanel = ({ onPendingCount }) => {
   const [loading, setLoading] = useState(true);
   const [activeStatus, setActiveStatus] = useState("pending");
   const [actingId, setActingId] = useState(null);
+  const [zone, setZone] = useState("");
+  const [zones, setZones] = useState([]);
 
-  const load = async (status = activeStatus) => {
+  const load = async (status = activeStatus, zoneName = zone) => {
     setLoading(true);
     try {
-      const res = await getAlerts({ status });
+      const res = await getAlerts({ status, zone: zoneName || undefined });
       const list = res.data?.data?.data ?? res.data?.data ?? [];
       setAlerts(list);
       if (status === "pending" && onPendingCount) {
@@ -45,7 +48,16 @@ const AlertsPanel = ({ onPendingCount }) => {
     }
   };
 
-  useEffect(() => { load(activeStatus); }, [activeStatus]);
+  useEffect(() => {
+    getZones(200)
+      .then((res) => {
+        const rows = res.data?.data?.data || res.data?.data || [];
+        setZones(Array.isArray(rows) ? rows : []);
+      })
+      .catch(() => setZones([]));
+  }, []);
+
+  useEffect(() => { load(activeStatus, zone); }, [activeStatus, zone]);
 
   const handleResolve = async (alert) => {
     const { value: note } = await Swal.fire({
@@ -98,6 +110,20 @@ const AlertsPanel = ({ onPendingCount }) => {
       <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
         <h2 className="text-base font-semibold text-gray-800">Alerts Panel</h2>
         <p className="text-xs text-gray-400 mt-0.5">High-risk actions that need attention</p>
+      </div>
+
+      <div className="px-6 pt-4">
+        <label className="block text-xs text-gray-500 mb-1">Zone</label>
+        <select
+          value={zone}
+          onChange={(e) => setZone(e.target.value)}
+          className="w-full max-w-xs px-3 py-2 border border-gray-300 rounded-lg text-sm"
+        >
+          <option value="">All zones</option>
+          {zones.map((item) => (
+            <option key={item.id} value={item.name}>{item.name}</option>
+          ))}
+        </select>
       </div>
 
       {/* Status tabs */}

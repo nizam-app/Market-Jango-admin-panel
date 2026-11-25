@@ -19,6 +19,7 @@ const OutletDriverBin = () => {
   const [pending, setPending] = useState([]);
   const [suspended, setSuspended] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
 
   const load = async () => {
     try {
@@ -120,7 +121,18 @@ const OutletDriverBin = () => {
     { key: "suspended", label: "Suspended", count: suspended.length },
   ];
 
-  const list = tab === "approved" ? approved : tab === "pending" ? pending : suspended;
+  const matchesDriver = (row) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    const name = String(row.driver?.user?.name || "").toLowerCase();
+    const phone = String(row.driver?.user?.phone || "").toLowerCase();
+    return name.includes(q) || phone.includes(q);
+  };
+
+  const approvedRows = approved.filter(matchesDriver);
+  const pendingRows = pending.filter(matchesDriver);
+  const suspendedRows = suspended.filter(matchesDriver);
+  const list = tab === "approved" ? approvedRows : tab === "pending" ? pendingRows : suspendedRows;
 
   return (
     <div className="space-y-6 px-6 py-4">
@@ -128,6 +140,13 @@ const OutletDriverBin = () => {
         <h1 className="text-2xl font-semibold text-gray-800">Driver Bin</h1>
         <p className="text-sm text-gray-600">Approve drivers to your bin, suspend access, and set how many orders each can take at once.</p>
       </div>
+
+      <input
+        className="w-full max-w-md border rounded-lg px-3 py-2 text-sm"
+        placeholder="Search driver name or phone"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
 
       <div className="flex gap-2 flex-wrap">
         {tabs.map((t) => (
@@ -159,7 +178,7 @@ const OutletDriverBin = () => {
               <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">Loading...</td></tr>
             ) : list.length === 0 ? (
               <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">No drivers.</td></tr>
-            ) : tab === "approved" ? approved.map((d) => (
+            ) : tab === "approved" ? approvedRows.map((d) => (
               <tr key={d.driver_id}>
                 <td className="px-4 py-3">{d.driver?.user?.name || `Driver #${d.driver_id}`}</td>
                 <td className="px-4 py-3">{d.driver?.user?.phone || "—"}</td>
@@ -172,7 +191,7 @@ const OutletDriverBin = () => {
                   </div>
                 </td>
               </tr>
-            )) : tab === "pending" ? pending.map((m) => (
+            )) : tab === "pending" ? pendingRows.map((m) => (
               <tr key={m.id}>
                 <td className="px-4 py-3">{m.driver?.user?.name || `Driver #${m.driver_id}`}</td>
                 <td className="px-4 py-3">{m.driver?.user?.phone || "—"}</td>
@@ -183,7 +202,7 @@ const OutletDriverBin = () => {
                   </div>
                 </td>
               </tr>
-            )) : suspended.map((d) => (
+            )) : suspendedRows.map((d) => (
               <tr key={d.driver_id}>
                 <td className="px-4 py-3">{d.driver?.user?.name || `Driver #${d.driver_id}`}</td>
                 <td className="px-4 py-3">{d.driver?.user?.phone || "—"}</td>

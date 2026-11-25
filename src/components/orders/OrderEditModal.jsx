@@ -11,6 +11,7 @@ import {
   updateAllOrder,
   downloadOrderInvoicePdf,
   downloadOrderDeliveryLabelPdf,
+  getOrderDeliveryChat,
 } from "../../api/orderApi";
 import { getAdminDriversList } from "../../api/driverAdminApi";
 import {
@@ -692,6 +693,30 @@ export default function OrderEditModal({ invoiceItemId, onClose, brand, onRefres
                           </button>
                         </div>
 
+                        <button
+                          type="button"
+                          className="text-sm font-medium px-4 py-2 rounded-xl border border-gray-200"
+                          onClick={async () => {
+                            try {
+                              const res = await getOrderDeliveryChat(line.id);
+                              const messages = res.data?.data || [];
+                              const text = messages.length
+                                ? messages
+                                    .map((m) => `${m.created_at || ""}\n${m.message || ""}${m.image ? `\n${m.image}` : ""}`)
+                                    .join("\n\n")
+                                : "No delivery messages yet.";
+                              Swal.fire({
+                                title: `Delivery chat · line ${line.id}`,
+                                text,
+                                width: 640,
+                              });
+                            } catch (e) {
+                              Swal.fire("Delivery chat", e?.response?.data?.message || "Could not open the chat", "error");
+                            }
+                          }}
+                        >
+                          Delivery chat
+                        </button>
                         {/* Outlet assignment */}
                         <div className="rounded-lg border border-dashed border-gray-200 p-3 space-y-2">
                           <p className="text-xs font-medium text-gray-600">Outlet assignment</p>

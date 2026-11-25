@@ -286,7 +286,7 @@ const OrderManagement = () => {
 
   return (
     <div className="px-4 sm:px-6 py-5 max-w-[1600px] mx-auto space-y-6">
-      <FailedDeliveriesPanel />
+      <FailedDeliveriesPanel scope="orders" />
       {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div className="flex gap-4">

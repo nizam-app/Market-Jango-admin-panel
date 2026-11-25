@@ -296,7 +296,7 @@ const Transportmanagement = () => {
         Transport Management
       </h1>
       <div className="mb-4">
-        <FailedDeliveriesPanel />
+        <FailedDeliveriesPanel scope="transport" />
       </div>
 
       <AdminLocationFilterBar

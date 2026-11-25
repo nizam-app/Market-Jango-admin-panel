@@ -41,6 +41,77 @@ function Badge({ children }) {
   );
 }
 
+function TicketDetails({ ticket, replyBody, setReplyBody, replyFile, setReplyFile, replying, onReply, onClose }) {
+  const user = ticket.user || {};
+  const agent = ticket.assignee?.name || (ticket.assigned_staff_id ? `Staff #${ticket.assigned_staff_id}` : "Unassigned");
+  const location = [ticket.zone, ticket.state, ticket.town].filter(Boolean).join(", ") || "—";
+  const messages = Array.isArray(ticket.messages) ? ticket.messages : [];
+
+  return (
+    <div className="border-t border-[#E6EEF6] p-5 space-y-5">
+      <div className="flex items-center justify-between">
+        <h3 className="text-base font-semibold text-[#003158]">Ticket details</h3>
+        <button type="button" onClick={onClose} className="text-sm text-gray-500">Back to list</button>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-1 text-sm">
+          <p className="font-semibold text-[#003158]">Ticket</p>
+          <p>Number: #{ticket.id}</p>
+          <p>Subject: {ticket.subject}</p>
+          <p>Priority: {ticket.priority}</p>
+          <p>Status: {ticket.status}</p>
+          <p>Date submitted: {ticket.created_at}</p>
+          <p>Assigned agent: {agent}</p>
+        </div>
+        <div className="space-y-1 text-sm">
+          <p className="font-semibold text-[#003158]">Initiator</p>
+          <p>Name: {user.name || "—"}</p>
+          <p>Account id: {user.id || ticket.user_id}</p>
+          <p>Account type: {ticket.account_type || user.user_type || "—"}</p>
+          <p>Phone: {user.phone || "—"}</p>
+          <p>Email: {user.email || "—"}</p>
+          <p>Location: {location}</p>
+        </div>
+      </div>
+      <div className="space-y-3">
+        <p className="font-semibold text-[#003158]">Conversation</p>
+        {messages.map((message) => (
+          <div key={message.id} className="rounded-lg border border-[#E6EEF6] p-3 text-sm">
+            <p className="text-xs text-gray-500">{message.created_at}</p>
+            <p className="mt-1 whitespace-pre-wrap">{message.body}</p>
+            {message.attachment_url && (
+              message.attachment_type === "video" ? (
+                <video src={message.attachment_url} controls className="mt-2 max-h-48 rounded" />
+              ) : (
+                <a href={message.attachment_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-[#FF8C00]">
+                  Open photo
+                </a>
+              )
+            )}
+          </div>
+        ))}
+        <textarea
+          value={replyBody}
+          onChange={(e) => setReplyBody(e.target.value)}
+          rows={3}
+          placeholder="Write a reply"
+          className={fieldClass}
+        />
+        <input type="file" accept="image/*,video/*" onChange={(e) => setReplyFile(e.target.files?.[0] || null)} />
+        <button
+          type="button"
+          onClick={onReply}
+          disabled={replying || (!replyBody.trim() && !replyFile)}
+          className="px-3 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50"
+          style={{ backgroundColor: BRAND }}
+        >
+          {replying ? "Sending…" : "Send reply"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function Communications() {
   const [tickets, setTickets] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
@@ -75,17 +146,31 @@ export default function Communications() {
   const [previewing, setPreviewing] = useState(false);
   const [msg, setMsg] = useState("");
   const [msgTone, setMsgTone] = useState("ok");
-  const [replyFor, setReplyFor] = useState(null);
   const [replyBody, setReplyBody] = useState("");
+  const [replyFile, setReplyFile] = useState(null);
+  const [filters, setFilters] = useState({ q: "", account_type: "all", zone: "" });
+  const [details, setDetails] = useState(null);
+  const [accounts, setAccounts] = useState([]);
+  const [startForm, setStartForm] = useState({
+    user_id: "",
+    subject: "",
+    body: "",
+    account_type: "buyer",
+    q: "",
+  });
 
   const notify = (text, tone = "ok") => {
     setMsg(text);
     setMsgTone(tone);
   };
 
-  const load = async () => {
+  const load = async (next = filters) => {
+    const params = {};
+    if (next.q) params.q = next.q;
+    if (next.account_type && next.account_type !== "all") params.account_type = next.account_type;
+    if (next.zone) params.zone = next.zone;
     const [t, a, p] = await Promise.allSettled([
-      axiosClient.get("/admin/support/tickets"),
+      axiosClient.get("/admin/support/tickets", { params }),
       axiosClient.get("/admin/announcements"),
       axiosClient.get("/admin/support/phones"),
     ]);
@@ -180,16 +265,49 @@ export default function Communications() {
   };
 
   const reply = async (id) => {
-    if (!replyBody.trim()) return;
+    if (!replyBody.trim() && !replyFile) return;
     setReplying(true);
     try {
-      await axiosClient.post(`/admin/support/tickets/${id}/messages`, { body: replyBody.trim() });
-      setReplyFor(null);
+      const payload = new FormData();
+      if (replyBody.trim()) payload.append("body", replyBody.trim());
+      if (replyFile) payload.append("attachment", replyFile);
+      await axiosClient.post(`/admin/support/tickets/${id}/messages`, payload);
       setReplyBody("");
+      setReplyFile(null);
       notify("Reply sent.");
       await load();
+      setDetails((current) => (current && current.id === id ? { ...current, _refresh: Date.now() } : current));
     } catch (e) {
       notify(e?.response?.data?.message || "Could not send the reply.", "err");
+    } finally {
+      setReplying(false);
+    }
+  };
+
+  const searchAccounts = async () => {
+    const res = await axiosClient.get("/admin/support/accounts", {
+      params: { q: startForm.q, account_type: startForm.account_type },
+    });
+    setAccounts(res.data?.data || []);
+  };
+
+  const startTicket = async () => {
+    if (!startForm.user_id || !startForm.subject.trim() || !startForm.body.trim()) {
+      notify("Choose an account, subject, and first message.", "err");
+      return;
+    }
+    setReplying(true);
+    try {
+      await axiosClient.post("/admin/support/tickets", {
+        user_id: Number(startForm.user_id),
+        subject: startForm.subject.trim(),
+        body: startForm.body.trim(),
+      });
+      setStartForm((f) => ({ ...f, subject: "", body: "", user_id: "" }));
+      notify("Ticket opened for that account.");
+      await load();
+    } catch (e) {
+      notify(e?.response?.data?.message || "Could not open the ticket.", "err");
     } finally {
       setReplying(false);
     }
@@ -341,8 +459,99 @@ export default function Communications() {
           </span>
           <div>
             <h2 className="text-base font-semibold text-[#003158]">Support tickets</h2>
-            <p className="text-sm text-gray-500 mt-0.5">Reply to open requests from the apps.</p>
+            <p className="text-sm text-gray-500 mt-0.5">Open a ticket, or read the full thread.</p>
           </div>
+        </div>
+        <div className="px-5 py-4 border-b border-[#E6EEF6] grid gap-3 md:grid-cols-4">
+          <input
+            className={fieldClass}
+            placeholder="Search name or subject"
+            value={filters.q}
+            onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
+          />
+          <select
+            className={fieldClass}
+            value={filters.account_type}
+            onChange={(e) => setFilters((f) => ({ ...f, account_type: e.target.value }))}
+          >
+            <option value="all">All account types</option>
+            <option value="buyer">Buyer</option>
+            <option value="vendor">Vendor</option>
+            <option value="driver">Driver</option>
+            <option value="transport">Transport</option>
+          </select>
+          <input
+            className={fieldClass}
+            placeholder="Location"
+            value={filters.zone}
+            onChange={(e) => setFilters((f) => ({ ...f, zone: e.target.value }))}
+          />
+          <button
+            type="button"
+            onClick={() => load(filters)}
+            className="px-3 py-2 rounded-lg text-sm font-medium text-white"
+            style={{ backgroundColor: BRAND }}
+          >
+            Apply filters
+          </button>
+        </div>
+        <div className="px-5 py-4 border-b border-[#E6EEF6] space-y-2">
+          <p className="text-sm font-medium text-[#003158]">Start a ticket</p>
+          <div className="grid gap-2 md:grid-cols-4">
+            <select
+              className={fieldClass}
+              value={startForm.account_type}
+              onChange={(e) => setStartForm((f) => ({ ...f, account_type: e.target.value }))}
+            >
+              <option value="buyer">Buyer</option>
+              <option value="vendor">Vendor</option>
+              <option value="driver">Driver</option>
+              <option value="transport">Transport</option>
+            </select>
+            <input
+              className={fieldClass}
+              placeholder="Search account"
+              value={startForm.q}
+              onChange={(e) => setStartForm((f) => ({ ...f, q: e.target.value }))}
+            />
+            <button type="button" onClick={searchAccounts} className="px-3 py-2 rounded-lg text-sm border border-gray-200">
+              Find account
+            </button>
+            <select
+              className={fieldClass}
+              value={startForm.user_id}
+              onChange={(e) => setStartForm((f) => ({ ...f, user_id: e.target.value }))}
+            >
+              <option value="">Choose account</option>
+              {accounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name || "Account"} · {account.user_type} · #{account.id}
+                </option>
+              ))}
+            </select>
+          </div>
+          <input
+            className={fieldClass}
+            placeholder="Subject"
+            value={startForm.subject}
+            onChange={(e) => setStartForm((f) => ({ ...f, subject: e.target.value }))}
+          />
+          <textarea
+            className={fieldClass}
+            rows={2}
+            placeholder="First message"
+            value={startForm.body}
+            onChange={(e) => setStartForm((f) => ({ ...f, body: e.target.value }))}
+          />
+          <button
+            type="button"
+            onClick={startTicket}
+            disabled={replying}
+            className="px-3 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50"
+            style={{ backgroundColor: BRAND }}
+          >
+            Open ticket
+          </button>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
@@ -368,38 +577,6 @@ export default function Communications() {
                 <tr key={t.id} className="border-b border-[#F1F5F9] last:border-0 align-top">
                   <td className="px-4 py-3">
                     <div className="font-semibold text-[#003158]">#{t.id} {t.subject}</div>
-                    {replyFor === t.id && (
-                      <div className="mt-3 space-y-2 max-w-md">
-                        <textarea
-                          value={replyBody}
-                          onChange={(e) => setReplyBody(e.target.value)}
-                          rows={3}
-                          placeholder="Write a reply"
-                          className={fieldClass}
-                        />
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => reply(t.id)}
-                            disabled={replying || !replyBody.trim()}
-                            className="px-3 py-1.5 rounded-lg text-xs font-medium text-white disabled:opacity-50"
-                            style={{ backgroundColor: BRAND }}
-                          >
-                            {replying ? "Sending…" : "Send reply"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReplyFor(null);
-                              setReplyBody("");
-                            }}
-                            className="px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 text-gray-600 hover:bg-gray-50"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    )}
                   </td>
                   <td className="px-4 py-3 text-gray-600 capitalize">{t.account_type || "—"}</td>
                   <td className="px-4 py-3"><Badge>{t.status}</Badge></td>
@@ -409,13 +586,14 @@ export default function Communications() {
                     <button
                       type="button"
                       onClick={() => {
-                        setReplyFor(t.id);
+                        setDetails(t);
                         setReplyBody("");
+                        setReplyFile(null);
                       }}
                       className="text-xs font-medium px-3 py-1.5 rounded-lg text-white"
                       style={{ backgroundColor: BRAND }}
                     >
-                      Reply
+                      Details
                     </button>
                   </td>
                 </tr>
@@ -423,6 +601,18 @@ export default function Communications() {
             </tbody>
           </table>
         </div>
+        {details && (
+          <TicketDetails
+            ticket={rows.find((row) => row.id === details.id) || details}
+            replyBody={replyBody}
+            setReplyBody={setReplyBody}
+            replyFile={replyFile}
+            setReplyFile={setReplyFile}
+            replying={replying}
+            onReply={() => reply(details.id)}
+            onClose={() => setDetails(null)}
+          />
+        )}
       </section>
 
       <section className="bg-white border border-[#E6EEF6] rounded-xl shadow-sm">

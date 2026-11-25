@@ -121,3 +121,7 @@ export function parseAllOrdersResponse(res) {
     meta: { current_page: 1, last_page: 1, total: 0, per_page: 10 },
   };
 }
+
+export const getOrderDeliveryChat = (lineId) => {
+  return axiosClient.get(`/all/order/${lineId}/delivery-chat`);
+};

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { getActivityLogs, getActivityLog } from "../../api/activityApi";
+import { getZones } from "../../api/adminApi";
 import { ACTIVITY_MODULES, moduleLabel } from "../../utils/activityModules";
 import { formatActionLabel, formatActivitySummary } from "../../utils/activitySummary";
 
@@ -132,6 +133,8 @@ const ActivityLogList = () => {
   const [action, setAction] = useState("");
   const [datetimeFrom, setDatetimeFrom] = useState("");
   const [datetimeTo, setDatetimeTo] = useState("");
+  const [zone, setZone] = useState("");
+  const [zones, setZones] = useState([]);
 
   // Pass overrides explicitly to avoid stale-closure filters (e.g. on Reset).
   const load = async (p = 1, overrides = {}) => {
@@ -144,6 +147,7 @@ const ActivityLogList = () => {
       action,
       datetimeFrom,
       datetimeTo,
+      zone,
       ...overrides,
     };
     setLoading(true);
@@ -157,6 +161,7 @@ const ActivityLogList = () => {
         action: f.action,
         datetime_from: fromDatetimeLocalValue(f.datetimeFrom),
         datetime_to: fromDatetimeLocalValue(f.datetimeTo),
+        zone: f.zone,
         page: p,
       });
       const d = res.data?.data;
@@ -170,6 +175,15 @@ const ActivityLogList = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    getZones(200)
+      .then((res) => {
+        const rows = res.data?.data?.data || res.data?.data || [];
+        setZones(Array.isArray(rows) ? rows : []);
+      })
+      .catch(() => setZones([]));
+  }, []);
 
   useEffect(() => {
     const m = searchParams.get("module") || "";
@@ -191,6 +205,7 @@ const ActivityLogList = () => {
     setAction("");
     setDatetimeFrom("");
     setDatetimeTo("");
+    setZone("");
     load(1, {
       severity: "",
       status: "",
@@ -200,6 +215,7 @@ const ActivityLogList = () => {
       action: "",
       datetimeFrom: "",
       datetimeTo: "",
+      zone: "",
     });
   };
 
@@ -224,6 +240,19 @@ const ActivityLogList = () => {
                     <option key={m.value || "all"} value={m.value}>
                       {m.label}
                     </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-gray-500 mb-1">Zone</label>
+                <select
+                  value={zone}
+                  onChange={(e) => setZone(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/40"
+                >
+                  <option value="">All zones</option>
+                  {zones.map((item) => (
+                    <option key={item.id} value={item.name}>{item.name}</option>
                   ))}
                 </select>
               </div>

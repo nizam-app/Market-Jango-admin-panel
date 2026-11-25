@@ -28,6 +28,8 @@ const OutletOrders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(null);
   const [drivers, setDrivers] = useState([]);
   const [outlets, setOutlets] = useState([]);
@@ -37,7 +39,11 @@ const OutletOrders = () => {
   const load = async () => {
     try {
       setLoading(true);
-      const res = await getOutletOrders({ outlet_status: filter || undefined, per_page: 30 });
+      const res = await getOutletOrders({
+        outlet_status: filter || undefined,
+        search: search || undefined,
+        per_page: 30,
+      });
       const data = res.data?.data;
       setOrders(Array.isArray(data?.data) ? data.data : []);
     } catch (err) {
@@ -51,7 +57,7 @@ const OutletOrders = () => {
     load();
     getOutletDrivers().then((r) => setDrivers(r.data?.data || [])).catch(() => {});
     getActiveOutletsForForward().then((r) => setOutlets(r.data?.data || [])).catch(() => {});
-  }, [filter]);
+  }, [filter, search]);
 
   const openDetail = async (id) => {
     try {
@@ -103,6 +109,22 @@ const OutletOrders = () => {
         <h1 className="text-2xl font-semibold text-gray-800">Outlet Orders</h1>
         <p className="text-sm text-gray-600">Orders assigned to your outlet. Review, drop to bin, assign driver, or forward.</p>
       </div>
+
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSearch(searchInput.trim());
+        }}
+      >
+        <input
+          className="w-full max-w-md border rounded-lg px-3 py-2 text-sm"
+          placeholder="Order number or vendor"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+        />
+        <button type="submit" className="px-3 py-2 rounded-lg text-white text-sm" style={{ backgroundColor: BRAND }}>Search</button>
+      </form>
 
       <div className="flex gap-2 flex-wrap">
         {["", "at_outlet", "in_bin", "assigned_driver"].map((s) => (

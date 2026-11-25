@@ -27,7 +27,7 @@ export const getRefundSettings = () => axiosClient.get("/refund-settings");
 
 export const saveRefundSettings = (payload) => axiosClient.post("/refund-settings", payload);
 
-export const getFailedDeliveries = () => axiosClient.get("/failed-deliveries");
+export const getFailedDeliveries = (params = {}) => axiosClient.get("/failed-deliveries", { params });
 
 export const setFailedDeliveryResponsibility = (id, responsibility) =>
   axiosClient.post(`/failed-deliveries/${id}/responsibility`, { responsibility });
