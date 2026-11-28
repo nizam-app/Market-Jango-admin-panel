@@ -550,6 +550,13 @@ const SubscriptionPlans = () => {
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
                       <option value="USD">USD</option>
+                      <option value="UGX">UGX (Uganda)</option>
+                      <option value="KES">KES (Kenya)</option>
+                      <option value="AED">AED (UAE)</option>
+                      <option value="SSP">SSP (South Sudan)</option>
+                      <option value="RWF">RWF (Rwanda)</option>
+                      <option value="CDF">CDF (DR Congo)</option>
+                      <option value="TZS">TZS (Tanzania)</option>
                       <option value="BDT">BDT</option>
                       <option value="EUR">EUR</option>
                       <option value="GBP">GBP</option>
@@ -769,7 +776,7 @@ const SubscriptionPlans = () => {
                       className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                     />
                     <label htmlFor="has_marketplace" className="text-sm font-medium text-gray-700">
-                      Marketplace (walk-in-only still accepts marketplace orders)
+                      Marketplace
                     </label>
                   </div>
                   <div className="flex items-center gap-2">

@@ -29,6 +29,7 @@ const BusinessTypeManagement = () => {
   const [saving, setSaving] = useState(false);
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [zoneFilter, setZoneFilter] = useState("");
   const [editing, setEditing] = useState(null);
   const [zones, setZones] = useState([]);
   const [form, setForm] = useState({
@@ -47,6 +48,7 @@ const BusinessTypeManagement = () => {
       setLoading(true);
       const res = await businessTypeApi.getBusinessTypes({
         search: searchQuery || undefined,
+        zone_id: zoneFilter || undefined,
         per_page: 100,
       });
       const data = res.data?.data?.data || res.data?.data || [];
@@ -66,7 +68,7 @@ const BusinessTypeManagement = () => {
 
   useEffect(() => {
     fetchItems();
-  }, [searchQuery]);
+  }, [searchQuery, zoneFilter]);
 
   useEffect(() => {
     getZones(200)
@@ -255,6 +257,16 @@ const BusinessTypeManagement = () => {
             <Search className="absolute left-3 top-2.5 text-gray-400" size={18} />
             <input className="w-full border rounded-lg pl-10 pr-3 py-2" placeholder="Search business types..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
           </div>
+          <select
+            className="border rounded-lg px-3 py-2"
+            value={zoneFilter}
+            onChange={(e) => setZoneFilter(e.target.value)}
+          >
+            <option value="">All zones</option>
+            {zones.map((zone) => (
+              <option key={zone.id} value={zone.id}>{zone.name}</option>
+            ))}
+          </select>
           <button type="submit" className="px-4 py-2 rounded-lg text-white font-semibold" style={{ background: BRAND }}>
             Search
           </button>

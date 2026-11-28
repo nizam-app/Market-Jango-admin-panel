@@ -151,9 +151,18 @@ export default function Communications() {
   const [filters, setFilters] = useState({ q: "", account_type: "all", zone: "" });
   const [details, setDetails] = useState(null);
   const [accounts, setAccounts] = useState([]);
+  const supportCategories = [
+    "Orders & products",
+    "Payments, wallet & refund",
+    "Delivery & returns",
+    "Vendor & POS support",
+    "Driver support",
+    "Account & security",
+    "Technical support",
+  ];
   const [startForm, setStartForm] = useState({
     user_id: "",
-    subject: "",
+    category: "",
     body: "",
     account_type: "buyer",
     q: "",
@@ -292,7 +301,7 @@ export default function Communications() {
   };
 
   const startTicket = async () => {
-    if (!startForm.user_id || !startForm.subject.trim() || !startForm.body.trim()) {
+    if (!startForm.user_id || !startForm.category || !startForm.body.trim()) {
       notify("Choose an account, subject, and first message.", "err");
       return;
     }
@@ -300,10 +309,11 @@ export default function Communications() {
     try {
       await axiosClient.post("/admin/support/tickets", {
         user_id: Number(startForm.user_id),
-        subject: startForm.subject.trim(),
+        category: startForm.category,
+        subject: startForm.category,
         body: startForm.body.trim(),
       });
-      setStartForm((f) => ({ ...f, subject: "", body: "", user_id: "" }));
+      setStartForm((f) => ({ ...f, category: "", body: "", user_id: "" }));
       notify("Ticket opened for that account.");
       await load();
     } catch (e) {
@@ -479,6 +489,7 @@ export default function Communications() {
             <option value="vendor">Vendor</option>
             <option value="driver">Driver</option>
             <option value="transport">Transport</option>
+            <option value="admin">Admin</option>
           </select>
           <input
             className={fieldClass}
@@ -507,6 +518,7 @@ export default function Communications() {
               <option value="vendor">Vendor</option>
               <option value="driver">Driver</option>
               <option value="transport">Transport</option>
+              <option value="admin">Admin</option>
             </select>
             <input
               className={fieldClass}
@@ -530,12 +542,16 @@ export default function Communications() {
               ))}
             </select>
           </div>
-          <input
+          <select
             className={fieldClass}
-            placeholder="Subject"
-            value={startForm.subject}
-            onChange={(e) => setStartForm((f) => ({ ...f, subject: e.target.value }))}
-          />
+            value={startForm.category}
+            onChange={(e) => setStartForm((f) => ({ ...f, category: e.target.value }))}
+          >
+            <option value="">Subject</option>
+            {supportCategories.map((category) => (
+              <option key={category} value={category}>{category}</option>
+            ))}
+          </select>
           <textarea
             className={fieldClass}
             rows={2}

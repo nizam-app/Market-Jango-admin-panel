@@ -91,6 +91,7 @@ export default function OrderEditModal({ invoiceItemId, onClose, brand, onRefres
   const [triggerMessage, setTriggerMessage] = useState({});
   const [triggerAudience, setTriggerAudience] = useState({});
   const [assignPick, setAssignPick] = useState({});
+  const [assignLineIds, setAssignLineIds] = useState([]);
   const [lineBusy, setLineBusy] = useState({});
   const [downloadBusy, setDownloadBusy] = useState(null);
 
@@ -283,8 +284,12 @@ export default function OrderEditModal({ invoiceItemId, onClose, brand, onRefres
     }
     try {
       setBusy(line.id, true);
-      await postOrderLineAssignDriver(line.id, { driver_id: Number(driverId) });
-      showToast("Driver assigned.");
+      const ids = assignLineIds.includes(line.id) ? assignLineIds : [line.id];
+      await postOrderLineAssignDriver(line.id, {
+        driver_id: Number(driverId),
+        invoice_item_ids: ids,
+      });
+      showToast(ids.length > 1 ? `Driver assigned to ${ids.length} orders.` : "Driver assigned.");
       await reloadContext();
       onRefreshTable?.();
     } catch (e) {
@@ -572,6 +577,22 @@ export default function OrderEditModal({ invoiceItemId, onClose, brand, onRefres
                     <span className="text-gray-500">Destination</span>
                     <p className="text-gray-900">{header?.destination?.trim() ? header.destination : "—"}</p>
                   </div>
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Pickup</p>
+                    <p className="text-gray-900">{header?.pickup?.trim?.() ? header.pickup : "—"}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Drop-off</p>
+                    <p className="text-gray-900">{header?.dropoff?.trim?.() ? header.dropoff : "—"}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Distance</p>
+                    <p className="text-gray-900">{header?.distance_km != null ? `${header.distance_km} km` : "—"}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Time</p>
+                    <p className="text-gray-900">{header?.estimated_time_minutes != null ? `${header.estimated_time_minutes} min` : "—"}</p>
+                  </div>
                   <div className="sm:col-span-2 border-t border-gray-200 pt-3 mt-1">
                     <span className="text-gray-500">Totals</span>
                     <p className="text-gray-900 tabular-nums">
@@ -764,6 +785,21 @@ export default function OrderEditModal({ invoiceItemId, onClose, brand, onRefres
                         {/* Assign driver */}
                         <div className="rounded-lg border border-dashed border-gray-200 p-3 space-y-2">
                           <p className="text-xs font-medium text-gray-600">Assign driver</p>
+                          <label className="flex items-center gap-2 text-xs text-gray-600">
+                            <input
+                              type="checkbox"
+                              checked={assignLineIds.includes(line.id)}
+                              disabled={busy || locked}
+                              onChange={() =>
+                                setAssignLineIds((prev) =>
+                                  prev.includes(line.id)
+                                    ? prev.filter((id) => id !== line.id)
+                                    : [...prev, line.id]
+                                )
+                              }
+                            />
+                            Include this line when assigning several orders
+                          </label>
                           <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
                             <select
                               className={selectClass + " sm:max-w-xs"}
