@@ -246,6 +246,8 @@ const DriverAssignments = () => {
   const [addressLocationFilter, setAddressLocationFilter] = useState("");
   const [geoLocationFilter, setGeoLocationFilter] = useState({ zone: "", state: "", town: "" });
   const [searchFilter, setSearchFilter] = useState("");
+  const [outletIdFilter, setOutletIdFilter] = useState("");
+  const [outletNameFilter, setOutletNameFilter] = useState("");
   const [drivers, setDrivers] = useState([]);
 
   const buildParams = (page = 1) => {
@@ -262,6 +264,9 @@ const DriverAssignments = () => {
     if (geoLocationFilter.town) params.town = geoLocationFilter.town;
     if (addressLocationFilter.trim()) params.location = addressLocationFilter.trim();
     if (searchFilter.trim()) params.search = searchFilter.trim();
+    const outletId = onlyDigits(outletIdFilter);
+    if (outletId) params.outlet_id = outletId;
+    if (outletNameFilter.trim()) params.outlet_name = outletNameFilter.trim();
     return params;
   };
 
@@ -500,6 +505,27 @@ const DriverAssignments = () => {
               onChange={(e) => setAddressLocationFilter(e.target.value)}
               placeholder="Pickup / drop text"
               className="min-w-[12rem] px-3 py-2.5 border border-gray-200 rounded-xl text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-600 mb-1.5">Outlet ID</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={outletIdFilter}
+              onChange={(e) => setOutletIdFilter(onlyDigits(e.target.value))}
+              placeholder="All"
+              className="w-28 px-3 py-2.5 border border-gray-200 rounded-xl text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-600 mb-1.5">Outlet name</label>
+            <input
+              type="text"
+              value={outletNameFilter}
+              onChange={(e) => setOutletNameFilter(e.target.value)}
+              placeholder="Partial name"
+              className="min-w-[10rem] px-3 py-2.5 border border-gray-200 rounded-xl text-sm"
             />
           </div>
           <button

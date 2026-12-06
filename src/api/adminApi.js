@@ -85,6 +85,7 @@ export const getAllPlans = (filters = {}) => {
   const params = {};
   if (filters.for_user_type) params.for_user_type = filters.for_user_type;
   if (filters.status) params.status = filters.status;
+  if (filters.zone_id) params.zone_id = filters.zone_id;
   return axiosClient.get("/vendor-dashboard/admin/plans", { params });
 };
 

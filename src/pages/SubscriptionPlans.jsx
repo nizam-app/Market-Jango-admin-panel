@@ -13,7 +13,8 @@ const SubscriptionPlans = () => {
   const [editingPlan, setEditingPlan] = useState(null);
   const [filter, setFilter] = useState('All'); // All, Active, Inactive
   const [userTypeFilter, setUserTypeFilter] = useState('All'); // All, vendor, driver, both
-  const [zoneOptions, setZoneOptions] = useState([]); // zones.name from Zone Management
+  const [zoneFilterId, setZoneFilterId] = useState('');
+  const [zoneOptions, setZoneOptions] = useState([]); // { id, name } from Zone Management
 
   // Form state
   const [formData, setFormData] = useState({
@@ -43,11 +44,12 @@ const SubscriptionPlans = () => {
     has_marketplace: true,
     has_walk_in: true,
     delivery_zone: '',
+    zone_ids: [],
   });
 
   useEffect(() => {
     fetchPlans();
-  }, [filter, userTypeFilter]);
+  }, [filter, userTypeFilter, zoneFilterId]);
 
   useEffect(() => {
     const loadZones = async () => {
@@ -55,11 +57,11 @@ const SubscriptionPlans = () => {
         const res = await getZones({ perPage: 100, page: 1 });
         const pag = res?.data?.data;
         const list = Array.isArray(pag?.data) ? pag.data : Array.isArray(pag) ? pag : [];
-        const names = list
-          .filter((z) => (z.status || 'Active') === 'Active' && z.name)
-          .map((z) => z.name)
-          .sort((a, b) => a.localeCompare(b));
-        setZoneOptions(names);
+        const zones = list
+          .filter((z) => (z.status || 'Active') === 'Active' && z.name && z.id)
+          .map((z) => ({ id: z.id, name: z.name }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+        setZoneOptions(zones);
       } catch (err) {
         console.error('Failed to load zones for plan dropdowns', err);
         setZoneOptions([]);
@@ -77,6 +79,9 @@ const SubscriptionPlans = () => {
       }
       if (userTypeFilter !== 'All') {
         filters.for_user_type = userTypeFilter;
+      }
+      if (zoneFilterId) {
+        filters.zone_id = zoneFilterId;
       }
 
       const res = await getAllPlans(filters);
@@ -126,6 +131,7 @@ const SubscriptionPlans = () => {
         has_marketplace: plan.has_marketplace !== false,
         has_walk_in: plan.has_walk_in !== false,
         delivery_zone: plan.delivery_zone || '',
+        zone_ids: Array.isArray(plan.zone_ids) ? plan.zone_ids.map((id) => Number(id)) : [],
       });
     } else {
       setEditingPlan(null);
@@ -156,6 +162,7 @@ const SubscriptionPlans = () => {
         has_marketplace: true,
         has_walk_in: true,
         delivery_zone: '',
+        zone_ids: [],
       });
     }
     setIsModalOpen(true);
@@ -221,6 +228,9 @@ const SubscriptionPlans = () => {
         has_marketplace: formData.has_marketplace,
         has_walk_in: formData.has_walk_in,
         delivery_zone: formData.delivery_zone.trim() || null,
+        zone_ids: Array.isArray(formData.zone_ids)
+          ? formData.zone_ids.map((id) => parseInt(id, 10)).filter((id) => id > 0)
+          : [],
       };
 
       if (editingPlan) {
@@ -357,6 +367,21 @@ const SubscriptionPlans = () => {
             </select>
           </div>
           <div>
+            <label style={{ fontSize: 13, color: '#666', marginRight: 8 }}>Zone:</label>
+            <select
+              value={zoneFilterId}
+              onChange={(e) => setZoneFilterId(e.target.value)}
+              className="border border-gray-300 rounded-md text-sm px-3 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            >
+              <option value="">All zones</option>
+              {zoneOptions.map((z) => (
+                <option key={`filter-zone-${z.id}`} value={String(z.id)}>
+                  {z.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
             <label style={{ fontSize: 13, color: '#666', marginRight: 8 }}>User Type:</label>
             <select
               value={userTypeFilter}
@@ -399,6 +424,14 @@ const SubscriptionPlans = () => {
                       <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{plan.name}</div>
                       {plan.description && (
                         <div style={{ fontSize: 12, color: '#777' }}>{plan.description}</div>
+                      )}
+                      {Array.isArray(plan.zone_ids) && plan.zone_ids.length > 0 && (
+                        <div style={{ fontSize: 11, color: '#888', marginTop: 4 }}>
+                          Zones:{' '}
+                          {plan.zone_ids
+                            .map((id) => zoneOptions.find((z) => z.id === id)?.name ?? `#${id}`)
+                            .join(', ')}
+                        </div>
                       )}
                     </td>
                     <td style={{ padding: '12px 14px', borderBottom: '1px solid #fbfbfc' }}>
@@ -799,12 +832,12 @@ const SubscriptionPlans = () => {
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg"
                     >
                       <option value="">All regions (global)</option>
-                      {formData.region && !zoneOptions.includes(formData.region) && (
+                      {formData.region && !zoneOptions.some((z) => z.name === formData.region) && (
                         <option value={formData.region}>{formData.region} (legacy)</option>
                       )}
-                      {zoneOptions.map((name) => (
-                        <option key={`region-${name}`} value={name}>
-                          {name}
+                      {zoneOptions.map((z) => (
+                        <option key={`region-${z.id}`} value={z.name}>
+                          {z.name}
                         </option>
                       ))}
                     </select>
@@ -820,15 +853,41 @@ const SubscriptionPlans = () => {
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg"
                     >
                       <option value="">No zone restriction</option>
-                      {formData.delivery_zone && !zoneOptions.includes(formData.delivery_zone) && (
+                      {formData.delivery_zone && !zoneOptions.some((z) => z.name === formData.delivery_zone) && (
                         <option value={formData.delivery_zone}>{formData.delivery_zone} (legacy)</option>
                       )}
-                      {zoneOptions.map((name) => (
-                        <option key={`delivery-${name}`} value={name}>
-                          {name}
+                      {zoneOptions.map((z) => (
+                        <option key={`delivery-${z.id}`} value={z.name}>
+                          {z.name}
                         </option>
                       ))}
                     </select>
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Plan zones (multi-select)</label>
+                    <div className="flex flex-wrap gap-3 max-h-36 overflow-y-auto border border-gray-200 rounded-lg p-3">
+                      {zoneOptions.length === 0 && (
+                        <span className="text-xs text-gray-500">Load zones from Zone Management first.</span>
+                      )}
+                      {zoneOptions.map((z) => {
+                        const checked = (formData.zone_ids || []).includes(z.id);
+                        return (
+                          <label key={`plan-zone-${z.id}`} className="inline-flex items-center gap-2 text-sm">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => {
+                                const cur = new Set(formData.zone_ids || []);
+                                if (e.target.checked) cur.add(z.id);
+                                else cur.delete(z.id);
+                                setFormData({ ...formData, zone_ids: [...cur] });
+                              }}
+                            />
+                            {z.name}
+                          </label>
+                        );
+                      })}
+                    </div>
                   </div>
                   {formData.has_priority_ranking && (
                     <div>

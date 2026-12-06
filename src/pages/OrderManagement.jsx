@@ -137,6 +137,8 @@ const OrderManagement = () => {
   const [sellingMode, setSellingMode] = useState("");
   const [debtStatus, setDebtStatus] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
+  const [outletId, setOutletId] = useState("");
+  const [outletName, setOutletName] = useState("");
   const [shipLocation, setShipLocation] = useState({ zone: "", state: "", town: "" });
 
   const [statuses, setStatuses] = useState([]);
@@ -219,6 +221,8 @@ const OrderManagement = () => {
       sellingMode,
       debtStatus,
       orderNumber,
+      outletId,
+      outletName,
       shipLocation,
     };
     try {
@@ -235,6 +239,8 @@ const OrderManagement = () => {
       if (String(f.sellingMode || "").trim()) params.selling_mode = String(f.sellingMode).trim();
       if (String(f.debtStatus || "").trim()) params.debt_status = String(f.debtStatus).trim();
       if (String(f.orderNumber || "").trim()) params.order_number = String(f.orderNumber).trim();
+      if (String(f.outletId || "").trim()) params.outlet_id = String(f.outletId).trim();
+      if (String(f.outletName || "").trim()) params.outlet_name = String(f.outletName).trim();
 
       const res = await getAllOrders(params);
       const { list, meta: m } = parseAllOrdersResponse(res);
@@ -255,6 +261,7 @@ const OrderManagement = () => {
 
   const hasActiveFilters = Boolean(
     fromDate || toDate || status || vendorId || sellingMode || debtStatus || orderNumber
+    || outletId || outletName
     || shipLocation.zone || shipLocation.state || shipLocation.town
   );
 
@@ -266,6 +273,8 @@ const OrderManagement = () => {
     setSellingMode("");
     setDebtStatus("");
     setOrderNumber("");
+    setOutletId("");
+    setOutletName("");
     setShipLocation({ zone: "", state: "", town: "" });
     fetchOrders(1, {
       fromDate: "",
@@ -275,6 +284,8 @@ const OrderManagement = () => {
       sellingMode: "",
       debtStatus: "",
       orderNumber: "",
+      outletId: "",
+      outletName: "",
       shipLocation: { zone: "", state: "", town: "" },
     });
   };
@@ -464,6 +475,27 @@ const OrderManagement = () => {
                 <option value="paid">Paid</option>
               </select>
             </div>
+            <div className="md:col-span-1 xl:col-span-2">
+              <label className="block text-xs font-medium text-gray-600 mb-2">Outlet ID</label>
+              <input
+                type="text"
+                value={outletId}
+                onChange={(e) => setOutletId(e.target.value)}
+                placeholder="e.g. 12"
+                className={inputClass}
+                inputMode="numeric"
+              />
+            </div>
+            <div className="md:col-span-2 xl:col-span-3">
+              <label className="block text-xs font-medium text-gray-600 mb-2">Outlet name</label>
+              <input
+                type="text"
+                value={outletName}
+                onChange={(e) => setOutletName(e.target.value)}
+                placeholder="Partial outlet name"
+                className={inputClass}
+              />
+            </div>
           </div>
 
           <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-gray-100">
@@ -571,6 +603,9 @@ const OrderManagement = () => {
                   Vendor
                 </th>
                 <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wide text-[#5a6489]">
+                  Outlet
+                </th>
+                <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wide text-[#5a6489]">
                   Qty
                 </th>
                 <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wide text-[#5a6489]">
@@ -599,7 +634,7 @@ const OrderManagement = () => {
             <tbody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
-                  <td colSpan={12} className="px-4 py-16 text-center">
+                  <td colSpan={13} className="px-4 py-16 text-center">
                     <span className="inline-flex items-center gap-2 text-gray-500">
                       <Loader2 className="w-5 h-5 animate-spin text-[#FF8C00]" aria-hidden />
                       Loading orders…
@@ -608,7 +643,7 @@ const OrderManagement = () => {
                 </tr>
               ) : orders.length === 0 ? (
                 <tr>
-                  <td colSpan={12} className="px-4 py-16 text-center text-gray-500">
+                  <td colSpan={13} className="px-4 py-16 text-center text-gray-500">
                     No orders match your filters.
                   </td>
                 </tr>
@@ -669,6 +704,12 @@ const OrderManagement = () => {
                       </td>
                       <td className="px-4 py-3.5 text-gray-800">
                         {o.vendor?.business_name || o.vendor?.user?.name || "—"}
+                      </td>
+                      <td
+                        className="px-4 py-3.5 text-gray-800 max-w-[140px] truncate"
+                        title={lines.map((l) => l.outlet?.name).filter(Boolean).join(", ") || undefined}
+                      >
+                        {[...new Set(lines.map((l) => l.outlet?.name).filter(Boolean))].join(", ") || "—"}
                       </td>
                       <td className="px-4 py-3.5 tabular-nums text-gray-700">{qtySum || "—"}</td>
                       <td className="px-4 py-3.5 tabular-nums text-gray-800 font-medium">

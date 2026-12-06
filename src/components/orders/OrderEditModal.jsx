@@ -634,6 +634,18 @@ export default function OrderEditModal({ invoiceItemId, onClose, brand, onRefres
                             <p className="text-sm text-gray-700">
                               Sale: {line.sale_price ?? "—"} · Total pay: {line.total_pay ?? "—"} · Qty: {line.quantity ?? "—"}
                             </p>
+                            {line.attribute_table && (
+                              <p className="text-xs text-gray-600 mt-1 font-mono break-all">
+                                Variant:{" "}
+                                {line.attribute_table.sku
+                                  ? `SKU ${line.attribute_table.sku} · `
+                                  : ""}
+                                {JSON.stringify(
+                                  line.attribute_table.attributes ??
+                                    line.attribute_table,
+                                )}
+                              </p>
+                            )}
                             <div className="flex flex-wrap items-center gap-2 pt-1">
                               <span className="text-xs text-gray-500">Status</span>
                               <span
