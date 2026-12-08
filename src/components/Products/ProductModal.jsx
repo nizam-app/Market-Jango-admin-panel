@@ -1,12 +1,13 @@
 // src/components/product/ProductModal.jsx
 import React, { useMemo, useState } from "react";
-import { updateProductStatus } from "../../api/productApi";
+import { removeAdminProduct, updateProductStatus } from "../../api/productApi";
 import { promptProductStatusChange } from "../../utils/adminStatusChangeDialog";
 import Swal from "sweetalert2";
 
 const STATUS = {
   APPROVED: 1,
   DECLINED: 2,
+  SUSPENDED: 3,
 };
 
 /** Color / measurement options — API may return JSON array or comma-separated string. */
@@ -146,7 +147,7 @@ const normalizeColor = (c) => {
   return c;
 };
 
-const ProductModal = ({ product, closeModal, onStatusChange }) => {
+const ProductModal = ({ product, closeModal, onStatusChange, mode = "request" }) => {
   const [saving, setSaving] = useState(false);
   const [homeScreen, setHomeScreen] = useState(!!product?.home_screen);
 
@@ -186,6 +187,29 @@ const ProductModal = ({ product, closeModal, onStatusChange }) => {
     product?.sell_price || product?.regular_price
       ? `$${product.sell_price || product.regular_price}`
       : "$0.00";
+
+  const saveCatalog = async (is_active) => {
+    try {
+      setSaving(true);
+      await updateProductStatus(product.id, is_active, { home_screen: homeScreen });
+      await Swal.fire({
+        icon: "success",
+        title: is_active === STATUS.SUSPENDED ? "Product suspended" : "Product updated",
+        timer: 1200,
+        showConfirmButton: false,
+      });
+      if (is_active === STATUS.SUSPENDED) onStatusChange?.(product.id, is_active);
+      else closeModal();
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Could not update product",
+        text: err?.response?.data?.message || err.message,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleUpdateStatus = async (is_active) => {
     if (!product) return;
@@ -408,6 +432,55 @@ const ProductModal = ({ product, closeModal, onStatusChange }) => {
               />
               Home screen
             </label>
+            {mode === "catalog" ? (
+              <div className="flex flex-wrap gap-3">
+                <button
+                  disabled={saving}
+                  onClick={() => saveCatalog(
+                    String(product.is_active) === "3" ? STATUS.SUSPENDED : STATUS.APPROVED
+                  )}
+                  className="py-2 px-8 cursor-pointer bg-[#55A946] text-[#051522] font-medium rounded-[100px] disabled:opacity-60"
+                >
+                  {saving ? "Please wait..." : "Save home screen"}
+                </button>
+                <button
+                  disabled={saving}
+                  onClick={() => saveCatalog(STATUS.SUSPENDED)}
+                  className="py-2 px-8 cursor-pointer bg-[#E2E2E2] text-[#051522] font-medium rounded-[100px] disabled:opacity-60"
+                >
+                  Suspend
+                </button>
+                <button
+                  disabled={saving}
+                  onClick={async () => {
+                    const ok = await Swal.fire({
+                      icon: "warning",
+                      title: "Remove this product?",
+                      showCancelButton: true,
+                      confirmButtonText: "Remove",
+                    });
+                    if (!ok.isConfirmed) return;
+                    try {
+                      setSaving(true);
+                      await removeAdminProduct(product.id);
+                      onStatusChange?.(product.id, "removed");
+                      closeModal();
+                    } catch (err) {
+                      Swal.fire({
+                        icon: "error",
+                        title: "Could not remove product",
+                        text: err?.response?.data?.message || err.message,
+                      });
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                  className="py-2 px-8 cursor-pointer bg-[#EA0C0C] text-white font-medium rounded-[100px] disabled:opacity-60"
+                >
+                  Remove
+                </button>
+              </div>
+            ) : (
             <div className="flex space-x-4">
               <button
                 disabled={saving}
@@ -426,6 +499,7 @@ const ProductModal = ({ product, closeModal, onStatusChange }) => {
                 {saving ? "Please wait..." : "Approved"}
               </button>
             </div>
+            )}
           </div>
         </div>
       </div>

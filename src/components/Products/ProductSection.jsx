@@ -1,7 +1,7 @@
 // src/components/product/ProductSection.jsx
 import React, { useEffect, useState } from "react";
 import ProductModal from "./ProductModal";
-import { getRequestedProducts } from "../../api/productApi";
+import { getCatalogProducts, getRequestedProducts } from "../../api/productApi";
 import AdminLocationFilterBar from "../filters/AdminLocationFilterBar";
 
 const ProductSection = () => {
@@ -20,13 +20,16 @@ const ProductSection = () => {
   });
 
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [tab, setTab] = useState("requests");
 
   const loadRequests = async (pageNumber = 1) => {
     try {
       setLoading(true);
       const filters = { ...locationFilter };
       if (vendorNameSearch.trim()) filters.vendor_name = vendorNameSearch.trim();
-      const res = await getRequestedProducts(pageNumber, filters);
+      const res = tab === "catalog"
+        ? await getCatalogProducts(pageNumber, filters)
+        : await getRequestedProducts(pageNumber, filters);
 
       // response: { status, message, data: { current_page, data: [...] } }
       const paginationData = res.data?.data;
@@ -49,7 +52,7 @@ const ProductSection = () => {
 
   useEffect(() => {
     loadRequests(page);
-  }, [page, locationFilter, vendorNameSearch]);
+  }, [page, locationFilter, vendorNameSearch, tab]);
 
   const openModal = (product) => {
     setSelectedProduct(product); // full row pathacchi
@@ -75,9 +78,27 @@ const ProductSection = () => {
   return (
     <>
       <div className="">
-        <h2 className="text-2xl font-semibold mb-4">
-          Product Requested vendor
-        </h2>
+        <div className="flex items-center justify-between mb-4 gap-3">
+          <h2 className="text-2xl font-semibold">
+            {tab === "catalog" ? "Products" : "Product requests"}
+          </h2>
+          <div className="flex rounded-full bg-white p-1 text-sm">
+            <button
+              type="button"
+              onClick={() => { setTab("requests"); setPage(1); }}
+              className={`px-4 py-1.5 rounded-full ${tab === "requests" ? "bg-[#FF8C00] text-white" : "text-gray-600"}`}
+            >
+              Requests
+            </button>
+            <button
+              type="button"
+              onClick={() => { setTab("catalog"); setPage(1); }}
+              className={`px-4 py-1.5 rounded-full ${tab === "catalog" ? "bg-[#FF8C00] text-white" : "text-gray-600"}`}
+            >
+              Catalog
+            </button>
+          </div>
+        </div>
 
         <div className="mb-4 flex flex-col gap-3">
           <AdminLocationFilterBar
@@ -135,7 +156,9 @@ const ProductSection = () => {
                     colSpan={5}
                     className="py-6 text-center text-sm text-gray-500"
                   >
-                    No pending product requests found.
+                    {tab === "catalog"
+                      ? "No products in the catalog."
+                      : "No pending product requests found."}
                   </td>
                 </tr>
               ) : (
@@ -214,6 +237,7 @@ const ProductSection = () => {
       {selectedProduct && (
         <ProductModal
           product={selectedProduct}
+          mode={tab === "catalog" ? "catalog" : "request"}
           closeModal={closeModal}
           onStatusChange={handleStatusChange}
         />

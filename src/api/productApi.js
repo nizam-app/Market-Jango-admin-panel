@@ -17,6 +17,17 @@ export const getRequestedProducts = (page = 1, filters = {}) => {
   });
 };
 
+/** Approved and suspended products that stay on the admin list. */
+export const getCatalogProducts = (page = 1, filters = {}) => {
+  return axiosClient.get("/admin-product", {
+    params: cleanParams({ page, ...filters }),
+  });
+};
+
+export const removeAdminProduct = (productId) => {
+  return axiosClient.delete(`/admin-product/${productId}`);
+};
+
 // is_active: 0 = pending, 1 = approved, 2 = declined
 export const updateProductStatus = (productId, is_active, extras = {}) => {
   return axiosClient.post(`/product-status-update/${productId}`, {

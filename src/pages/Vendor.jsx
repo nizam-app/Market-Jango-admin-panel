@@ -525,6 +525,9 @@ const Vendor = () => {
       address: vendor.raw?.vendor?.address || '',
       latitude: vendor.raw?.vendor?.latitude || null,
       longitude: vendor.raw?.vendor?.longitude || null,
+      zone: vendor.raw?.vendor?.zone || '',
+      state: vendor.raw?.vendor?.state || '',
+      town: vendor.raw?.vendor?.town || '',
     };
     
     setEditingVendor(mappedVendor);
@@ -1342,6 +1345,9 @@ const Vendor = () => {
           });
         }
         if (formValues.address) formData.append("address", formValues.address);
+        if (formValues.zone) formData.append("zone", formValues.zone);
+        if (formValues.state) formData.append("state", formValues.state);
+        if (formValues.town) formData.append("town", formValues.town);
         if (formValues.longitude) formData.append("longitude", String(formValues.longitude));
         if (formValues.latitude) formData.append("latitude", String(formValues.latitude));
         if (formValues.name) formData.append("name", formValues.name);

@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { X, UploadCloud, FileText, MapPin } from "lucide-react";
 import axiosClient from "../../api/axiosClient";
 import { LocationSearchInput } from "./LocationSearchInput";
+import AdminLocationFilterBar from "../filters/AdminLocationFilterBar";
 
 export function VendorModal({ vendor, routes = [], onSave, onClose }) {
   const [name, setName] = useState(vendor?.name || "");
@@ -25,6 +26,11 @@ export function VendorModal({ vendor, routes = [], onSave, onClose }) {
   const [routeIds, setRouteIds] = useState(
     vendor?.routeIds?.map((id) => String(id)) || []
   );
+  const [locationFilter, setLocationFilter] = useState({
+    zone: vendor?.zone || "",
+    state: vendor?.state || "",
+    town: vendor?.town || "",
+  });
 
   // 👉 business type list from backend
   const [businessTypes, setBusinessTypes] = useState([]);
@@ -110,6 +116,9 @@ export function VendorModal({ vendor, routes = [], onSave, onClose }) {
       country,
       businessTypeIds,
       routeIds, // Add route IDs
+      zone: locationFilter.zone?.trim() || "",
+      state: locationFilter.state?.trim() || "",
+      town: locationFilter.town?.trim() || "",
       // backend e currently static "password" pathaccho
       password: password.trim(),
     });
@@ -319,13 +328,19 @@ export function VendorModal({ vendor, routes = [], onSave, onClose }) {
 </div>
 
 
+            <AdminLocationFilterBar
+              entity="vendor"
+              value={locationFilter}
+              onChange={setLocationFilter}
+            />
+
             {/* Address */}
             <div>
               <label
                 htmlFor="vendor-address"
                 className="block text-sm font-medium text-gray-700 mb-2"
               >
-                Address {!vendor && "*"}
+                Street address {!vendor && "*"}
               </label>
               <textarea
                 id="vendor-address"

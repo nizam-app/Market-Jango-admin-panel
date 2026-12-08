@@ -3,7 +3,7 @@
 
 [[redirects]]
   from = "/api/*"
-  to = "http://103.208.183.250:9000/api/:splat"
+  to = "https://backend.jangomarketvc.ae/api/:splat"
   status = 200
   force = true
 

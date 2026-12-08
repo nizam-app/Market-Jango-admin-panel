@@ -54,7 +54,8 @@ const PaymentManagement = () => {
   const [payoutCurrency, setPayoutCurrency] = useState("UGX");
   const [currencyOptions, setCurrencyOptions] = useState(FALLBACK_CURRENCIES);
   const [buyerGatewaysEnabled, setBuyerGatewaysEnabled] = useState(true);
-  const [buyerDefaultGateway, setBuyerDefaultGateway] = useState("stripe");
+  const [buyerEnabledGateways, setBuyerEnabledGateways] = useState(["flutterwave"]);
+  const [buyerDefaultGateway, setBuyerDefaultGateway] = useState("flutterwave");
 
   const [affiliatePayoutCycle, setAffiliatePayoutCycle] = useState("monthly");
   const [affiliateMinThreshold, setAffiliateMinThreshold] = useState("");
@@ -131,7 +132,15 @@ const PaymentManagement = () => {
         setBuyerCurrency(p.buyer_currency ?? "UGX");
         setPayoutCurrency(p.payout_currency ?? "UGX");
         setBuyerGatewaysEnabled(p.buyer_gateways_enabled !== false);
-        setBuyerDefaultGateway(p.buyer_default_gateway ?? "stripe");
+        const enabled = Array.isArray(p.buyer_enabled_gateways) && p.buyer_enabled_gateways.length
+          ? p.buyer_enabled_gateways.map((g) => String(g).toLowerCase())
+          : ["flutterwave"];
+        setBuyerEnabledGateways(enabled);
+        setBuyerDefaultGateway(
+          enabled.includes(String(p.buyer_default_gateway || "").toLowerCase())
+            ? String(p.buyer_default_gateway).toLowerCase()
+            : enabled[0]
+        );
         setBuyerFlutterwaveOptions(p.buyer_flutterwave_payment_options ?? "");
         setAffiliatePayoutCycle(p.affiliate_payout_cycle ?? "monthly");
         setAffiliateMinThreshold(
@@ -195,7 +204,10 @@ const PaymentManagement = () => {
         buyer_currency: buyerCurrency,
         payout_currency: payoutCurrency,
         buyer_gateways_enabled: buyerGatewaysEnabled,
-        buyer_default_gateway: buyerDefaultGateway,
+        buyer_enabled_gateways: buyerEnabledGateways,
+        buyer_default_gateway: buyerEnabledGateways.includes(buyerDefaultGateway)
+          ? buyerDefaultGateway
+          : (buyerEnabledGateways[0] || "flutterwave"),
         buyer_flutterwave_payment_options: buyerFlutterwaveOptions || null,
         affiliate_payout_cycle: affiliatePayoutCycle,
         affiliate_min_threshold:
@@ -265,7 +277,10 @@ const PaymentManagement = () => {
         buyer_currency: buyerCurrency,
         payout_currency: payoutCurrency,
         buyer_gateways_enabled: buyerGatewaysEnabled,
-        buyer_default_gateway: buyerDefaultGateway,
+        buyer_enabled_gateways: buyerEnabledGateways,
+        buyer_default_gateway: buyerEnabledGateways.includes(buyerDefaultGateway)
+          ? buyerDefaultGateway
+          : (buyerEnabledGateways[0] || "flutterwave"),
         buyer_flutterwave_payment_options: buyerFlutterwaveOptions || null,
         affiliate_payout_cycle: affiliatePayoutCycle,
         affiliate_min_threshold:
@@ -613,18 +628,53 @@ const PaymentManagement = () => {
                 />
               </div>
               <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Gateways for this zone
+                </label>
+                <div className="flex flex-wrap gap-3">
+                  {[
+                    ["flutterwave", "Flutterwave"],
+                    ["stripe", "Stripe"],
+                    ["paypal", "PayPal"],
+                    ["bank", "Bank"],
+                    ["mobile_money", "Mobile money"],
+                  ].map(([id, label]) => (
+                    <label key={id} className="inline-flex items-center gap-2 text-sm text-gray-700">
+                      <input
+                        type="checkbox"
+                        checked={buyerEnabledGateways.includes(id)}
+                        onChange={(e) => {
+                          setBuyerEnabledGateways((current) => {
+                            const next = e.target.checked
+                              ? [...new Set([...current, id])]
+                              : current.filter((g) => g !== id);
+                            if (!next.includes(buyerDefaultGateway)) {
+                              setBuyerDefaultGateway(next[0] || "flutterwave");
+                            }
+                            return next.length ? next : ["flutterwave"];
+                          });
+                        }}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+                <p className="text-xs text-gray-500 mt-1">
+                  Each zone can use a different set. Buyers only see the gateways checked here.
+                </p>
+              </div>
+              <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Set default gateway
                 </label>
                 <select
-                  value={buyerDefaultGateway}
+                  value={buyerEnabledGateways.includes(buyerDefaultGateway) ? buyerDefaultGateway : buyerEnabledGateways[0]}
                   onChange={(e) => setBuyerDefaultGateway(e.target.value)}
                   className="w-full max-w-xs px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/40"
                 >
-                  <option value="stripe">Stripe</option>
-                  <option value="paypal">PayPal</option>
-                  <option value="bank">Bank</option>
-                  <option value="mobile_money">Mobile money</option>
+                  {buyerEnabledGateways.map((id) => (
+                    <option key={id} value={id}>{id.replaceAll("_", " ")}</option>
+                  ))}
                 </select>
               </div>
             </div>

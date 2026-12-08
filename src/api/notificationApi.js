@@ -44,7 +44,7 @@ function sortNewestFirst(/** @type {AdminNotification[]} */ list) {
  * @returns {Promise<AdminNotification[]>}
  */
 export async function fetchNotifications() {
-  const res = await axiosClient.get("/notification/");
+  const res = await axiosClient.get("/notification");
   const raw = res?.data?.data;
   const arr = Array.isArray(raw) ? raw : [];
   return sortNewestFirst(arr);
@@ -59,7 +59,7 @@ export async function fetchNotifications() {
  * @returns {Promise<{ data: AdminNotification[], current_page: number, last_page: number, per_page: number, total: number }|null>}
  */
 export async function fetchNotificationsPaginated(params = {}) {
-  const res = await axiosClient.get("/notification/", { params });
+  const res = await axiosClient.get("/notification", { params });
   const payload = res?.data?.data;
   if (!payload || typeof payload !== "object") return null;
   if (!Array.isArray(payload.data)) return null;
@@ -72,7 +72,7 @@ export async function fetchNotificationsPaginated(params = {}) {
  * @returns {Promise<Array<{ id: number, name: string }>>}
  */
 export async function fetchDrivingRoutesForFilters() {
-  const res = await axiosClient.get("/route/", { params: { per_page: 500 } });
+  const res = await axiosClient.get("/route", { params: { per_page: 500 } });
   const payload = res?.data?.data;
   if (payload?.data && Array.isArray(payload.data)) return payload.data;
   if (Array.isArray(payload)) return payload;
@@ -84,7 +84,7 @@ export async function fetchDrivingRoutesForFilters() {
  * @returns {Promise<Array<{ id: number, name: string }>>}
  */
 export async function fetchZonesForFilters() {
-  const res = await axiosClient.get("/zones/", { params: { per_page: 500 } });
+  const res = await axiosClient.get("/zones", { params: { per_page: 500 } });
   const payload = res?.data?.data;
   if (payload?.data && Array.isArray(payload.data)) return payload.data;
   if (Array.isArray(payload)) return payload;

@@ -93,7 +93,10 @@ const mapApiDriverToRow = (item) => {
     name: item.name || "Unnamed driver",
     email: item.email || "",
     vehicleType: d.car_name || "N/A",
-    vehicleNumber: d.car_model || "N/A",
+    vehicleNumber: d.number_plate || d.car_model || "N/A",
+    zone: d.zone || "",
+    state: d.state || "",
+    town: d.town || "",
     transportType: d.transport_type ?? null,
     transportTypeLabel: formatTransportTypeLabel(d.transport_type),
     licenseNumber: d.license_number || "—",
@@ -612,6 +615,9 @@ const DriverManagement = () => {
       carModel: row.vehicleNumber || "",
       transportType: row.transportType || row.raw?.driver?.transport_type || "",
       location: row.raw?.driver?.location || row.location || "",
+      zone: row.zone || row.raw?.driver?.zone || "",
+      state: row.state || row.raw?.driver?.state || "",
+      town: row.town || row.raw?.driver?.town || "",
       price: row.raw?.driver?.price ?? row.price ?? "",
       routeIds:
         row.routeIds ||
@@ -763,11 +769,16 @@ const DriverManagement = () => {
       if (modalData.phone.trim()) formData.append("phone", modalData.phone);
       if (modalData.password.trim()) formData.append("password", modalData.password);
       if (modalData.carName.trim()) formData.append("car_name", modalData.carName);
-      if (modalData.carModel.trim()) formData.append("car_model", modalData.carModel);
+      if (modalData.carModel.trim()) {
+        formData.append("number_plate", modalData.carModel.trim());
+      }
       if (modalData.transportType?.trim()) {
         formData.append("transport_type", modalData.transportType.trim());
       }
-      if (modalData.location.trim()) formData.append("location", modalData.location);
+      if (modalData.location?.trim()) formData.append("location", modalData.location.trim());
+      if (modalData.zone?.trim()) formData.append("zone", modalData.zone.trim());
+      if (modalData.state?.trim()) formData.append("state", modalData.state.trim());
+      if (modalData.town?.trim()) formData.append("town", modalData.town.trim());
       if (modalData.price) formData.append("price", String(modalData.price));
 
       if (modalData.routeIds && modalData.routeIds.length > 0) {

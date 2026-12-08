@@ -594,6 +594,7 @@ const DriverAssignments = () => {
                 <th className="px-4 py-3.5 text-left text-xs font-semibold text-[#5a6489] whitespace-nowrap">Item ID</th>
                 <th className="px-4 py-3.5 text-left text-xs font-semibold text-[#5a6489] whitespace-nowrap">Order</th>
                 <th className="px-4 py-3.5 text-left text-xs font-semibold text-[#5a6489] whitespace-nowrap">Zone</th>
+                <th className="px-4 py-3.5 text-left text-xs font-semibold text-[#5a6489] whitespace-nowrap">Outlet</th>
                 <th className="px-4 py-3.5 text-left text-xs font-semibold text-[#5a6489] min-w-[140px] max-w-[14rem]">Pickup</th>
                 <th className="px-4 py-3.5 text-left text-xs font-semibold text-[#5a6489] min-w-[140px] max-w-[14rem]">Drop</th>
                 <th className="px-4 py-3.5 text-right text-xs font-semibold text-[#5a6489] whitespace-nowrap">Actions</th>
@@ -602,13 +603,13 @@ const DriverAssignments = () => {
             <tbody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-16 text-center text-gray-500">
+                  <td colSpan={11} className="px-4 py-16 text-center text-gray-500">
                     Loading…
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-16 text-center text-gray-500">
+                  <td colSpan={11} className="px-4 py-16 text-center text-gray-500">
                     No assignments match this filter.
                   </td>
                 </tr>
@@ -653,6 +654,9 @@ const DriverAssignments = () => {
                       </td>
                       <td className="px-4 py-3.5 text-xs text-gray-700 whitespace-nowrap">
                         {item?.zone?.name || "—"}
+                      </td>
+                      <td className="px-4 py-3.5 text-xs text-gray-800 whitespace-nowrap">
+                        {item?.outlet?.name || "—"}
                       </td>
                       <td className="px-4 py-3.5">
                         <AddressCell row={row} kind="pickup" />

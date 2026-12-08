@@ -83,6 +83,7 @@ function shipmentMatchesSearch(row, q) {
     (row.origin_address || "").toLowerCase().includes(s) ||
     (row.destination_address || "").toLowerCase().includes(s) ||
     (du.name || "").toLowerCase().includes(s) ||
+    (dr.number_plate || "").toLowerCase().includes(s) ||
     String(row.status || "")
       .toLowerCase()
       .includes(s)
@@ -576,7 +577,7 @@ const ShipmentManagement = () => {
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by shipment id, transport name, email, phone, route, status…"
+            placeholder="Search by id, transport, driver plate, email, phone, route, status…"
             className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/35"
           />
         </label>

@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { X, UploadCloud } from "lucide-react";
 import Swal from "sweetalert2";
+import AdminLocationFilterBar from "../filters/AdminLocationFilterBar";
 
 /**
  * props:
@@ -28,6 +29,11 @@ export function DriverModal({ driver, routes = [], onSave, onClose }) {
     driver?.transportType || driver?.transport_type || ""
   );
   const [location, setLocation] = useState(driver?.location || "");
+  const [locationFilter, setLocationFilter] = useState({
+    zone: driver?.zone || "",
+    state: driver?.state || "",
+    town: driver?.town || "",
+  });
   const [price, setPrice] = useState(driver?.price?.toString() || "");
   const [routeIds, setRouteIds] = useState(
     driver?.routeIds?.map((id) => String(id)) || []
@@ -47,7 +53,9 @@ export function DriverModal({ driver, routes = [], onSave, onClose }) {
         !carName.trim() ||
         !carModel.trim() ||
         !transportType.trim() ||
-        !location.trim() ||
+        !locationFilter.zone?.trim() ||
+        !locationFilter.state?.trim() ||
+        !locationFilter.town?.trim() ||
         !price.trim() ||
         routeIds.length === 0
       ) {
@@ -69,8 +77,11 @@ export function DriverModal({ driver, routes = [], onSave, onClose }) {
       carName: carName.trim(),
       carModel: carModel.trim(),
       transportType: transportType.trim(),
-      vehicleNumber: driver?.vehicleNumber || "",
+      vehicleNumber: carModel.trim(),
       location: location.trim(),
+      zone: locationFilter.zone?.trim() || "",
+      state: locationFilter.state?.trim() || "",
+      town: locationFilter.town?.trim() || "",
       price: parseFloat(price) || 0,
       routeIds, // string array
       documents: driver?.documents || [],
@@ -226,14 +237,14 @@ export function DriverModal({ driver, routes = [], onSave, onClose }) {
                   htmlFor="car-model"
                   className="block text-sm font-medium text-gray-700 mb-2"
                 >
-                  Car Model {!driver && "*"}
+                  Number plate {!driver && "*"}
                 </label>
                 <input
                   id="car-model"
                   type="text"
                   value={carModel}
                   onChange={(e) => setCarModel(e.target.value)}
-                  placeholder="12bef"
+                  placeholder="UBX 123A"
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   required={!driver}
                 />
@@ -267,23 +278,28 @@ export function DriverModal({ driver, routes = [], onSave, onClose }) {
               </p>
             </div>
 
-            {/* Location & Price */}
+            <AdminLocationFilterBar
+              entity="driver"
+              value={locationFilter}
+              onChange={setLocationFilter}
+            />
+
+            {/* Street / display location & Price */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label
                   htmlFor="location"
                   className="block text-sm font-medium text-gray-700 mb-2"
                 >
-                  Location {!driver && "*"}
+                  Street / area (optional)
                 </label>
                 <input
                   id="location"
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder="kushtia"
+                  placeholder="e.g. plot 12, main road"
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  required={!driver}
                 />
               </div>
 
@@ -449,7 +465,9 @@ export function DriverModal({ driver, routes = [], onSave, onClose }) {
                   !carName.trim() ||
                   !carModel.trim() ||
                   !transportType.trim() ||
-                  !location.trim() ||
+                  !locationFilter.zone?.trim() ||
+                  !locationFilter.state?.trim() ||
+                  !locationFilter.town?.trim() ||
                   !price.trim() ||
                   routeIds.length === 0
                 )
