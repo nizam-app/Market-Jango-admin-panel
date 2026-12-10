@@ -280,6 +280,7 @@ export function DriverModal({ driver, routes = [], onSave, onClose }) {
 
             <AdminLocationFilterBar
               entity="driver"
+              mode="edit"
               value={locationFilter}
               onChange={setLocationFilter}
             />
@@ -328,7 +329,7 @@ export function DriverModal({ driver, routes = [], onSave, onClose }) {
                 htmlFor="route-ids"
                 className="block text-sm font-medium text-gray-700 mb-2"
               >
-                Route IDs {!driver && "*"}
+                Routes {!driver && "*"}
               </label>
               <select
                 id="route-ids"

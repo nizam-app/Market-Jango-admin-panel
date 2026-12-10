@@ -86,6 +86,8 @@ export default function AdminLocationFilterBar({
   zoneLabel = "Zone",
   stateLabel = "State",
   townLabel = "Town",
+  /** edit = vendor/driver form (Select zone / state / town). filter = list toolbar. */
+  mode = "filter",
 }) {
   const [zones, setZones] = useState([]);
   const [states, setStates] = useState([]);
@@ -160,10 +162,27 @@ export default function AdminLocationFilterBar({
     });
   };
 
+  const withCurrent = (list, current) => {
+    const value = String(current || "").trim();
+    if (!value || list.includes(value)) return list;
+    return [value, ...list];
+  };
+  const zoneOptions = withCurrent(zones, zone);
+  const stateOptions = withCurrent(states, state);
+  const townOptions = withCurrent(towns, town);
+  const editing = mode === "edit";
+  const emptyZone = editing ? "Select zone" : (countryOnly ? "All countries" : "All zones");
+  const emptyState = editing ? "Select state" : "All";
+  const emptyTown = editing ? "Select town" : "All towns";
+
   return (
-    <div className={`flex flex-wrap gap-3 items-end ${className}`}>
+    <div className={`${editing ? "space-y-2" : ""} ${className}`}>
+      {editing && (
+        <p className="text-sm font-medium text-gray-800">Zone / location</p>
+      )}
+    <div className={`flex flex-wrap gap-3 items-end`}>
       <div>
-        <label className="block text-xs text-gray-500 mb-1">{countryOnly ? "Country" : zoneLabel}</label>
+        <label className="block text-xs text-gray-500 mb-1">{countryOnly ? "Country" : zoneLabel}{editing ? " *" : ""}</label>
         <select
           className="border border-[#8AB3D3] rounded-lg px-3 py-2 text-sm min-w-[140px]"
           value={zone}
@@ -172,8 +191,8 @@ export default function AdminLocationFilterBar({
             emit({ zone: z, state: "", town: "" });
           }}
         >
-          <option value="">{countryOnly ? "All countries" : "All zones"}</option>
-          {zones.map((z) => (
+          <option value="">{emptyZone}</option>
+          {zoneOptions.map((z) => (
             <option key={z} value={z}>{z}</option>
           ))}
         </select>
@@ -190,8 +209,8 @@ export default function AdminLocationFilterBar({
             emit({ state: st, town: "" });
           }}
         >
-          <option value="">All</option>
-          {states.map((s) => (
+          <option value="">{emptyState}</option>
+          {stateOptions.map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
@@ -204,14 +223,14 @@ export default function AdminLocationFilterBar({
           disabled={!zone}
           onChange={(e) => emit({ town: e.target.value })}
         >
-          <option value="">All towns</option>
-          {towns.map((t) => (
+          <option value="">{emptyTown}</option>
+          {townOptions.map((t) => (
             <option key={t} value={t}>{t}</option>
           ))}
         </select>
       </div>
       </>}
-      {(zone || state || town) && (
+      {!editing && (zone || state || town) && (
         <button
           type="button"
           className="text-sm text-[#0059A0] underline pb-2"
@@ -220,6 +239,7 @@ export default function AdminLocationFilterBar({
           Clear location
         </button>
       )}
+    </div>
     </div>
   );
 }

@@ -330,6 +330,7 @@ export function VendorModal({ vendor, routes = [], onSave, onClose }) {
 
             <AdminLocationFilterBar
               entity="vendor"
+              mode="edit"
               value={locationFilter}
               onChange={setLocationFilter}
             />

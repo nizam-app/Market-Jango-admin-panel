@@ -602,8 +602,11 @@ const OrderManagement = () => {
                 <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wide text-[#5a6489]">
                   Vendor
                 </th>
-                <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wide text-[#5a6489]">
+                  <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wide text-[#5a6489]">
                   Outlet
+                </th>
+                <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wide text-[#5a6489]">
+                  Pick / drop
                 </th>
                 <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wide text-[#5a6489]">
                   Qty
@@ -634,7 +637,7 @@ const OrderManagement = () => {
             <tbody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
-                  <td colSpan={13} className="px-4 py-16 text-center">
+                  <td colSpan={14} className="px-4 py-16 text-center">
                     <span className="inline-flex items-center gap-2 text-gray-500">
                       <Loader2 className="w-5 h-5 animate-spin text-[#FF8C00]" aria-hidden />
                       Loading orders…
@@ -643,7 +646,7 @@ const OrderManagement = () => {
                 </tr>
               ) : orders.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="px-4 py-16 text-center text-gray-500">
+                  <td colSpan={14} className="px-4 py-16 text-center text-gray-500">
                     No orders match your filters.
                   </td>
                 </tr>
@@ -710,6 +713,23 @@ const OrderManagement = () => {
                         title={lines.map((l) => l.outlet?.name).filter(Boolean).join(", ") || undefined}
                       >
                         {[...new Set(lines.map((l) => l.outlet?.name).filter(Boolean))].join(", ") || "—"}
+                      </td>
+                      <td className="px-4 py-3.5 text-xs text-gray-700 max-w-[16rem]">
+                        <div className="truncate" title={o.pickup || o.pickup_address || ""}>
+                          Pickup: {o.pickup || o.pickup_address || "—"}
+                        </div>
+                        <div className="truncate" title={o.dropoff || o.ship_address || ""}>
+                          Drop: {o.dropoff || o.ship_address || "—"}
+                        </div>
+                        <div>
+                          {o.distance_km != null && o.distance_km !== ""
+                            ? `${o.distance_km} km`
+                            : "—"}
+                          {" · "}
+                          {o.estimated_time_minutes != null && o.estimated_time_minutes !== ""
+                            ? `${o.estimated_time_minutes} min`
+                            : "—"}
+                        </div>
                       </td>
                       <td className="px-4 py-3.5 tabular-nums text-gray-700">{qtySum || "—"}</td>
                       <td className="px-4 py-3.5 tabular-nums text-gray-800 font-medium">
