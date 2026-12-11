@@ -18,6 +18,7 @@ const Notifications = () => {
   const [zoneFilter, setZoneFilter] = useState("all"); // all | none | id (zones table)
   const [locationFilter, setLocationFilter] = useState({ zone: "", state: "", town: "" });
   const [readFilter, setReadFilter] = useState("all"); // all | unread | read
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [perPage] = useState(15);
   const [meta, setMeta] = useState({
@@ -47,6 +48,7 @@ const Notifications = () => {
       };
       if (zoneQueryParam !== undefined) params.zone_id = zoneQueryParam;
       if (readParam !== undefined) params.read = readParam;
+      if (categoryFilter !== "all") params.category = categoryFilter;
       if (locationFilter.zone) params.zone = locationFilter.zone;
       if (locationFilter.state) params.state = locationFilter.state;
       if (locationFilter.town) params.town = locationFilter.town;
@@ -69,7 +71,7 @@ const Notifications = () => {
     } finally {
       setLoading(false);
     }
-  }, [page, perPage, zoneQueryParam, readParam, locationFilter]);
+  }, [page, perPage, zoneQueryParam, readParam, categoryFilter, locationFilter]);
 
   useEffect(() => {
     let cancelled = false;
@@ -156,6 +158,29 @@ const Notifications = () => {
             ))}
           </select>
         </div>
+        <div className="min-w-[220px]">
+          <label className="block text-xs font-medium text-gray-500 mb-1">
+            Activity
+          </label>
+          <select
+            value={categoryFilter}
+            onChange={(e) => {
+              setPage(1);
+              setCategoryFilter(e.target.value);
+            }}
+            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800 bg-white focus:ring-2 focus:ring-orange-200 focus:border-[#FF8C00] outline-none"
+          >
+            <option value="all">All activity</option>
+            <option value="orders_buyers">Orders & buyers</option>
+            <option value="vendors">Vendors</option>
+            <option value="drivers_transport">Drivers & transport</option>
+            <option value="payments_wallets">Payments & wallets</option>
+            <option value="complaints_refunds">Complaints & refunds</option>
+            <option value="security_otp">Security & OTP</option>
+            <option value="system_server">System & server</option>
+            <option value="promotions">Promotions</option>
+          </select>
+        </div>
         <div className="min-w-[180px]">
           <label className="block text-xs font-medium text-gray-500 mb-1">
             Status
@@ -192,6 +217,7 @@ const Notifications = () => {
           <table className="min-w-full text-sm">
             <thead>
               <tr className="bg-[#F8FAFC] border-b border-[#E6EEF6] text-left text-xs uppercase tracking-wide text-gray-500">
+                <th className="px-4 py-3 font-semibold">Urgency</th>
                 <th className="px-4 py-3 font-semibold">Title</th>
                 <th className="px-4 py-3 font-semibold">Message</th>
                 <th className="px-4 py-3 font-semibold">Zone / region</th>
@@ -203,14 +229,14 @@ const Notifications = () => {
             <tbody>
               {loading && rows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-gray-400">
+                  <td colSpan={7} className="px-4 py-8 text-center text-gray-400">
                     Loading…
                   </td>
                 </tr>
               )}
               {!loading && rows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
+                  <td colSpan={7} className="px-4 py-8 text-center text-gray-500">
                     No notifications match your filters.
                   </td>
                 </tr>
@@ -222,6 +248,9 @@ const Notifications = () => {
                     isNotificationUnread(item) ? "bg-[#F5F7FB]" : "bg-white"
                   }`}
                 >
+                  <td className="px-4 py-3 align-top whitespace-nowrap">
+                    <UrgencyMark urgency={item.urgency} />
+                  </td>
                   <td className="px-4 py-3 font-semibold text-[#003158] align-top max-w-[180px]">
                     {item.name || "Notification"}
                   </td>
@@ -286,5 +315,25 @@ const Notifications = () => {
     </div>
   );
 };
+
+function UrgencyMark({ urgency }) {
+  const level = urgency === "immediate" || urgency === "high" ? urgency : "normal";
+  const tone =
+    level === "immediate"
+      ? { dot: "#DC2626", text: "Immediate" }
+      : level === "high"
+        ? { dot: "#CA8A04", text: "Needs attention" }
+        : { dot: "#64748B", text: "Normal" };
+  return (
+    <span className="inline-flex items-center gap-2 text-xs font-medium text-gray-700">
+      <span
+        aria-hidden
+        className="inline-block h-2.5 w-2.5 rounded-full"
+        style={{ backgroundColor: tone.dot }}
+      />
+      {tone.text}
+    </span>
+  );
+}
 
 export default Notifications;
